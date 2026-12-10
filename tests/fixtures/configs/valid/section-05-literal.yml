@@ -1,0 +1,41 @@
+# Literal de la Propuesta técnica v1.1, §05 (regla 0.5 del plan: sin cambios).
+# observability.provider: new-relic es válido en el schema; su adapter llega en la Fase 8 (ADR 0007).
+version: "1.0"
+project:
+  name: orders-api
+  type: backend
+  structure: single
+framework:
+  version: "v1"
+  profile: advanced
+runtime:
+  language: node
+  version: "22"
+packageManager:
+  name: pnpm
+  version: "10"
+branching:
+  strategy: github-flow
+ci:
+  lint: { enabled: true }
+  build: { enabled: true }
+  tests:
+    unit: { enabled: true, required: true }
+    integration: { enabled: true, required: false }
+    e2e: { enabled: false, required: false }
+    coverage: { enabled: true, threshold: 80 }
+security:
+  sast: true
+  sca: true
+  secrets: true
+  container: true
+  iac: false
+deployment:
+  enabled: true
+  provider: aws
+  platform: ecs
+  strategy: rolling
+observability:
+  provider: new-relic
+  deployment-events: true
+  dora: true

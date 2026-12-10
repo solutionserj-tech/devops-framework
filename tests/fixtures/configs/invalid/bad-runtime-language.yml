@@ -1,0 +1,5 @@
+# expect: instancePath="/runtime/language" keyword=enum
+version: "1.0"
+project: { name: node-api, type: backend }
+runtime:
+  language: nodejs

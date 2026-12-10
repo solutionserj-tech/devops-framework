@@ -1,0 +1,6 @@
+# expect: instancePath="/runtime/version" keyword=type
+version: "1.0"
+project: { name: node-api, type: backend }
+runtime:
+  language: node
+  version: 22

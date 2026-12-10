@@ -1,0 +1,8 @@
+# expect: instancePath="/branching" keyword=not
+version: "1.0"
+project: { name: node-api, type: backend }
+branching:
+  strategy: github-flow
+  rules:
+    - branch: main
+      intent: production-release

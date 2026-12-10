@@ -1,0 +1,2 @@
+# expect: instancePath="" keyword=required missingProperty=project
+version: "1.0"

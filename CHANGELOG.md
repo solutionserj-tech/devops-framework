@@ -7,4 +7,5 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 ### Added
 
 - Esqueleto del repositorio según §10 (SDF-20).
+- Schema `configs/schemas/config.v1.schema.json` y fixtures válidos e inválidos (SDF-22).
 - ADR de la Fase 0 en `docs/adr/` (SDF-1).

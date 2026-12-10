@@ -11,7 +11,7 @@
 2. **Orden.** Se siguen las 7 fases del §12 del documento, respetando el orden del MVP del §15. Lo que el §15 llama "Quinto: ampliar stacks, proveedores, infraestructura y gobernanza" se agrupa en una **Fase 8 · Ampliación** para no mezclarlo con el MVP.
 3. **Estructura fija.** El repositorio sigue exactamente el árbol del §10. Los reusable workflows quedan **planos** en `.github/workflows/`, porque GitHub no admite subcarpetas ahí **[§02]**.
 4. **Definition of Done de cada fase:** los entregables están mergeados, las pruebas de `tests/` pasan, los repositorios piloto de la fase están en verde, la documentación de `docs/` está actualizada y hay un tag SemVer publicado **[§09, §13]**.
-5. **Los ejemplos del documento funcionan tal cual.** Los workflows hijos de §6.1, §6.2 y §6.3, el `config.yml` de §5 y el bloque de perfil de §4 se copian sin cambios como *fixtures* y deben ejecutarse correctamente. Es una prueba de aceptación. Solo se admiten dos sustituciones: el `ORG` ([ADR 0001](adr/0001-organizacion-duena.md)) y el proveedor de observabilidad `new-relic` → `grafana` ([ADR 0007](adr/0007-proveedor-observabilidad.md)).
+5. **Los ejemplos del documento funcionan tal cual.** Los workflows hijos de §6.1, §6.2 y §6.3, el `config.yml` de §5 y el bloque de perfil de §4 se copian sin cambios como *fixtures* y deben ejecutarse correctamente. Es una prueba de aceptación. Solo se admiten dos sustituciones: el `ORG` ([ADR 0001](adr/0001-organizacion-duena.md)) y, en la plantilla de §6.3, el proveedor `new-relic` → `grafana` ([ADR 0007](adr/0007-proveedor-observabilidad.md)). El `config.yml` de §5 se conserva literal.
 
 ---
 

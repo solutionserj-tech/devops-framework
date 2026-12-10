@@ -1,0 +1,3 @@
+# expect: instancePath="/version" keyword=pattern
+version: "2.0"
+project: { name: node-api, type: backend }

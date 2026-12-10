@@ -1,0 +1,20 @@
+version: "1.0"
+project:
+  name: java-api
+  type: backend
+runtime:
+  language: java
+  version: "21"
+packageManager:
+  name: maven
+branching:
+  strategy: custom
+  rules:
+    - branch: main
+      events: [push]
+      intent: production-release
+    - branch: "release/*"
+      intent: release-candidate
+    - branch: "*"
+      events: [pull_request]
+      intent: validate

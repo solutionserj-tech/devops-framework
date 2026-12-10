@@ -1,0 +1,7 @@
+# expect: instancePath="/deployment" keyword=required missingProperty=provider
+version: "1.0"
+project: { name: node-api, type: backend }
+deployment:
+  enabled: true
+  platform: ecs
+  strategy: rolling

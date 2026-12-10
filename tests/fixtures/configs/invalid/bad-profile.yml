@@ -1,0 +1,5 @@
+# expect: instancePath="/framework/profile" keyword=enum
+version: "1.0"
+project: { name: node-api, type: backend }
+framework:
+  profile: premium

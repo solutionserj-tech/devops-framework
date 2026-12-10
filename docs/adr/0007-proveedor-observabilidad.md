@@ -17,7 +17,7 @@ El tipo de instancia (Grafana Cloud o self-hosted) y el backend de datos (Promet
 
 ## Consecuencias
 
-- **Excepción a la regla 0.5 del plan:** los fixtures literales de §5 y §6.3 se copian con `provider: grafana` en lugar de `new-relic`. Es la única modificación, junto con el `ORG` de [ADR 0001](0001-organizacion-duena.md). Se documenta en el propio fixture.
-- El schema `config.v1` debe aceptar `new-relic` como valor válido (el documento lo nombra). El resolver responde "capacidad aún no disponible en esta versión" hasta que exista su adapter.
+- **Excepción a la regla 0.5 del plan:** la plantilla de consumidor de §6.3 (`observability.yml`) se copia con `provider: grafana` en lugar de `new-relic`. Es la única modificación, junto con el `ORG` de [ADR 0001](0001-organizacion-duena.md), y se documenta en la propia plantilla.
+- El `config.yml` de §5 se conserva **literal** (con `new-relic`) en `tests/fixtures/configs/valid/section-05-literal.yml`: el schema `config.v1` acepta `new-relic` porque el documento lo nombra. El resolver responde "capacidad aún no disponible en esta versión" solo cuando se ejecuta la capacidad de observabilidad con ese proveedor.
 - Criterio de salida de la Fase 6: `node-api` muestra sus cuatro métricas en **Grafana**.
 - Tareas afectadas: SDF-7 (épica), SDF-77 (adapter), SDF-78 (plantilla), SDF-95 (ampliación).
