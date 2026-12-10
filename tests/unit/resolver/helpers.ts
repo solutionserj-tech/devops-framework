@@ -1,0 +1,35 @@
+import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { resolve, type ResolveResult } from "../../../scripts/src/resolver/resolve";
+
+export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+
+export function run(configText: string, inputs: Record<string, string> = {}, frameworkRoot = repoRoot): ResolveResult {
+  return resolve({ frameworkRoot, configText, configFile: ".devops/config.yml", inputs });
+}
+
+export function expectOk(result: ResolveResult) {
+  if (!result.ok) throw new Error("Se esperaba éxito:\n" + JSON.stringify(result.errors, null, 2));
+  return result;
+}
+
+export function expectFail(result: ResolveResult) {
+  if (result.ok) throw new Error("Se esperaba fallo, pero la configuración se resolvió.");
+  return result;
+}
+
+/** Copia configs/ a un framework temporal para probar políticas o defaults alternativos. */
+export function tempFramework(files: Record<string, string>): string {
+  const root = mkdtempSync(path.join(tmpdir(), "devops-fw-"));
+  cpSync(path.join(repoRoot, "configs"), path.join(root, "configs"), { recursive: true });
+  for (const [rel, content] of Object.entries(files)) writeFileSync(path.join(root, rel), content);
+  return root;
+}
+
+export const MINIMAL = `version: "1.0"
+project:
+  name: node-api
+  type: backend
+`;

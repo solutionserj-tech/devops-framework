@@ -1,0 +1,3 @@
+# Defaults para project.type: library. SDF-33 (Fase 2) los completa.
+deployment:
+  enabled: false

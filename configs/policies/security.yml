@@ -1,0 +1,12 @@
+# Política obligatoria de seguridad (§09, §13). Ninguna capa puede debilitarla:
+# si config.yml o un input intenta hacerlo, el resolver falla (ADR 0005).
+# Si ninguna capa aporta el valor, la política lo fija.
+id: security-baseline
+description: Controles de seguridad mínimos de la organización.
+rules:
+  - path: security.sca
+    equals: true
+    reason: El análisis de dependencias (SCA) es obligatorio en todos los repositorios (§13).
+  - path: security.secrets
+    equals: true
+    reason: La detección de secretos es obligatoria en todos los repositorios (§13).
