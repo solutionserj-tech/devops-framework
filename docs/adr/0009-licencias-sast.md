@@ -7,7 +7,7 @@
 
 ## Contexto
 
-CodeQL sobre repositorios privados requiere GitHub Advanced Security (GHAS). Los consumidores son privados ([ADR 0002](0002-visibilidad-y-acceso.md)). El §13 solo exige que SAST quede "integrado en el catálogo".
+CodeQL sobre repositorios privados requiere GitHub Advanced Security (GHAS). Los consumidores pueden ser privados, aunque el framework sea público ([ADR 0002](0002-visibilidad-y-acceso.md)). El §13 solo exige que SAST quede "integrado en el catálogo".
 
 ## Decisión
 

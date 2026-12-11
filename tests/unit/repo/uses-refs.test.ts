@@ -62,3 +62,11 @@ describe("uses: del framework", () => {
     },
   );
 });
+
+describe("workflows del framework (repositorio público, ADR 0002)", () => {
+  it.each(readdirSync(workflowsDir).filter((f) => /\.ya?ml$/.test(f)))("%s no usa pull_request_target", (file) => {
+    const doc = parse(readFileSync(path.join(workflowsDir, file), "utf8"));
+    const events = typeof doc.on === "string" ? [doc.on] : Array.isArray(doc.on) ? doc.on : Object.keys(doc.on ?? {});
+    expect(events).not.toContain("pull_request_target");
+  });
+});
