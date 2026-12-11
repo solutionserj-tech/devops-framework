@@ -16,7 +16,7 @@ jobs:
       config-file: .devops/config.yml
 ```
 
-Las plantillas por perfil estarán en [`docs/consumer-templates/`](docs/consumer-templates/).
+El contrato de cada workflow está en [`docs/contracts/`](docs/contracts/). Las plantillas por perfil estarán en [`docs/consumer-templates/`](docs/consumer-templates/).
 
 ## Estructura
 
@@ -31,6 +31,25 @@ Las plantillas por perfil estarán en [`docs/consumer-templates/`](docs/consumer
 | `scripts/` | Resolver y motores en TypeScript; `dist/` es el bundle versionado |
 | `tests/` | Pruebas unitarias, fixtures y self-tests |
 | `docs/` | Plan, ADR, contratos y plantillas de consumidor |
+
+## Desarrollo
+
+Requiere Node.js 20 o superior.
+
+```bash
+npm ci
+npm run check          # typecheck + pruebas + build de scripts/dist
+npm run lint:actions   # actionlint, si está instalado (p. ej. winget install rhysd.actionlint)
+```
+
+Si cambias `scripts/src/`, sube también el `scripts/dist/` regenerado: el CI lo comprueba (ADR 0004).
+
+En cada PR corren dos workflows:
+
+| Workflow | Qué comprueba |
+|---|---|
+| `framework-checks.yml` | Typecheck y pruebas, que `scripts/dist` corresponde a `scripts/src`, y `actionlint` sobre todos los workflows. |
+| `self-test.yml` | Las Composite Actions y `ci.yml` ejecutados de verdad sobre `tests/fixtures/projects/node-pnpm`, y `validate-config` con configuraciones válidas e inválidas. |
 
 ## Documentación
 

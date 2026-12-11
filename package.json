@@ -10,7 +10,8 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "lint:actions": "actionlint"
   },
   "dependencies": {
     "ajv": "8.20.0",
