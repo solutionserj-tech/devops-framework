@@ -1,9 +1,46 @@
 # `validate-config`
 
-Checkout del caller, ejecuta el resolver y expone los outputs `config`, `matrix` e `intent`. Punto de entrada a `configs/` y `adapters/` (ADR 0003).
+Hace checkout del repositorio caller, valida y resuelve `.devops/config.yml` y expone la configuración normalizada. Es el punto de entrada a `configs/` y `adapters/` (ADR 0003).
 
 - **Fase:** 1 · Core
 - **Jira:** SDF-24
-- **Estado:** pendiente de implementar
+- **Origen:** §05, §14
 
-Ver [docs/PLAN_IMPLEMENTACION.md](../../../docs/PLAN_IMPLEMENTACION.md).
+## Uso
+
+```yaml
+- id: config
+  uses: solutionserj-tech/devops-framework/.github/actions/validate-config@v1
+  with:
+    config-file: .devops/config.yml
+    runtime: node
+    package-manager: pnpm
+```
+
+## Inputs
+
+| Input | Por defecto | Descripción |
+|---|---|---|
+| `config-file` | `.devops/config.yml` | Ruta relativa a la raíz del caller. |
+| `runtime` | vacío | Sobrescribe `runtime.language`. |
+| `runtime-version` | vacío | Sobrescribe `runtime.version`. |
+| `package-manager` | vacío | Sobrescribe `packageManager.name`. |
+| `package-manager-version` | vacío | Sobrescribe `packageManager.version`. |
+| `checkout` | `true` | Usa `false` solo si el job ya hizo checkout del caller. |
+
+Un input vacío significa **no informado**: no pisa el valor de `config.yml`. Un input informado gana a `config.yml`, salvo que lo impida una política obligatoria (ADR 0005).
+
+## Outputs
+
+| Output | Contenido |
+|---|---|
+| `config` | Configuración resuelta (JSON en una línea): defaults de organización < tipo de proyecto < `config.yml` < inputs. |
+| `matrix` | Unidades a construir, `[{"name", "path"}]`. En la Fase 1 siempre es una sola (`path: "."`). |
+
+`intent` se añade en la Fase 2 (Branching Strategy Engine).
+
+## Comportamiento
+
+- Si la configuración es inválida, el step falla con anotaciones sobre el archivo (línea y columna) y una tabla en el job summary con cómo corregir cada error.
+- Requiere Node.js 20+ en el PATH (incluido en los runners hospedados por GitHub).
+- La raíz del framework se calcula como `${{ github.action_path }}/../../..`, de modo que `configs/` y `scripts/dist/` están siempre en la misma versión que la acción.

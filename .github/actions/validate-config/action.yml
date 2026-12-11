@@ -1,0 +1,75 @@
+name: validate-config
+description: >-
+  Hace checkout del repositorio caller, valida y resuelve .devops/config.yml
+  (defaults < tipo de proyecto < config.yml < inputs, con políticas obligatorias)
+  y expone la configuración normalizada y la matrix. §05, §14 · SDF-24.
+
+inputs:
+  config-file:
+    description: Ruta de la configuración, relativa a la raíz del repositorio caller.
+    required: false
+    default: .devops/config.yml
+  runtime:
+    description: Sobrescribe runtime.language. Vacío = no informado.
+    required: false
+    default: ""
+  runtime-version:
+    description: Sobrescribe runtime.version. Vacío = no informado.
+    required: false
+    default: ""
+  package-manager:
+    description: Sobrescribe packageManager.name. Vacío = no informado.
+    required: false
+    default: ""
+  package-manager-version:
+    description: Sobrescribe packageManager.version. Vacío = no informado.
+    required: false
+    default: ""
+  checkout:
+    description: "Hace checkout del caller. Usa 'false' solo si el job ya lo hizo."
+    required: false
+    default: "true"
+
+outputs:
+  config:
+    description: Configuración resuelta y normalizada (JSON en una línea).
+    value: ${{ steps.resolve.outputs.config }}
+  matrix:
+    description: "Unidades a construir: [{\"name\", \"path\"}] (JSON)."
+    value: ${{ steps.resolve.outputs.matrix }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout del repositorio caller
+      if: inputs.checkout == 'true'
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        persist-credentials: false
+
+    - name: Resolver .devops/config.yml
+      id: resolve
+      shell: bash
+      env:
+        # ADR 0003: la acción se descarga con el repositorio completo en su ref;
+        # la raíz del framework está tres niveles por encima de action_path.
+        ACTION_PATH: ${{ github.action_path }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        INPUT_RUNTIME: ${{ inputs.runtime }}
+        INPUT_RUNTIME_VERSION: ${{ inputs.runtime-version }}
+        INPUT_PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        INPUT_PACKAGE_MANAGER_VERSION: ${{ inputs.package-manager-version }}
+      run: |
+        set -euo pipefail
+        if ! command -v node >/dev/null 2>&1; then
+          echo "::error title=validate-config::El runner no tiene Node.js en el PATH; el resolver necesita Node 20 o superior."
+          exit 2
+        fi
+        FRAMEWORK_ROOT="$(cd "$ACTION_PATH/../../.." && pwd)"
+        args=(--config "$CONFIG_FILE" --framework-root "$FRAMEWORK_ROOT")
+        add_input() { if [ -n "$2" ]; then args+=(--input "$1=$2"); fi; }
+        add_input runtime "$INPUT_RUNTIME"
+        add_input runtime-version "$INPUT_RUNTIME_VERSION"
+        add_input package-manager "$INPUT_PACKAGE_MANAGER"
+        add_input package-manager-version "$INPUT_PACKAGE_MANAGER_VERSION"
+        node "$FRAMEWORK_ROOT/scripts/dist/resolver.cjs" "${args[@]}"
