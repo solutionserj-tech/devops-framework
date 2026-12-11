@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - Workflow reutilizable `ci.yml` (`resolve` → `lint` · `build` · `test-unit` · `test-integration` · `test-e2e` · `coverage`) con su contrato en `docs/contracts/ci.md` y pruebas de contrato (SDF-27).
 - Input `working-directory` en `validate-config` y `ci.yml` para proyectos en una subcarpeta del repositorio.
 - Workflow `framework-checks.yml`: typecheck y pruebas, comprobación de que `scripts/dist` está al día y `actionlint` con checksum verificado (SDF-28).
+- Plantilla de consumidor `docs/consumer-templates/ci.yml`, idéntica a §6.1 con `ORG` sustituido, y guía de adopción (SDF-29).
 - Proyecto fixture `tests/fixtures/projects/node-pnpm` y prueba de referencias `uses:` (internas en `@main`, terceros por SHA).
 - Defaults mínimos de organización y tipos de proyecto, y política `security-baseline` (SCA y secrets obligatorios).
 - ADR de la Fase 0 en `docs/adr/` (SDF-1).

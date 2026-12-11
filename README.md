@@ -16,7 +16,7 @@ jobs:
       config-file: .devops/config.yml
 ```
 
-El contrato de cada workflow está en [`docs/contracts/`](docs/contracts/). Las plantillas por perfil estarán en [`docs/consumer-templates/`](docs/consumer-templates/).
+El contrato de cada workflow está en [`docs/contracts/`](docs/contracts/). Las plantillas para copiar y la guía de adopción están en [`docs/consumer-templates/`](docs/consumer-templates/).
 
 ## Estructura
 

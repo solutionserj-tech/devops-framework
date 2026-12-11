@@ -1,0 +1,16 @@
+# Literal de la Propuesta técnica v1.1, §6.1 (regla 0.5 del plan: sin cambios).
+name: CI
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  ci:
+    uses: ORG/devops-framework/.github/workflows/ci.yml@v1
+    with:
+      config-file: .devops/config.yml
+      runtime: node
+      package-manager: pnpm
