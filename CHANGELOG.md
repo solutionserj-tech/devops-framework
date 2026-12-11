@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - Composite Action `validate-config` con outputs `config` y `matrix`, y workflow `self-test` (SDF-24).
 - Composite Actions `setup-runtime`, `setup-package-manager`, `install-dependencies`, `execute-tests` y `execute-build`, con el motor `scripts/dist/adapters.cjs`; coverage con umbral (SDF-25).
 - Adapters `runtimes/node` y `package-managers/pnpm`, con el formato documentado en `adapters/README.md` (SDF-26).
+- Workflow reutilizable `ci.yml` (`resolve` → `lint` · `build` · `test-unit` · `test-integration` · `test-e2e` · `coverage`) con su contrato en `docs/contracts/ci.md` y pruebas de contrato (SDF-27).
+- Input `working-directory` en `validate-config` y `ci.yml` para proyectos en una subcarpeta del repositorio.
 - Proyecto fixture `tests/fixtures/projects/node-pnpm` y prueba de referencias `uses:` (internas en `@main`, terceros por SHA).
 - Defaults mínimos de organización y tipos de proyecto, y política `security-baseline` (SCA y secrets obligatorios).
 - ADR de la Fase 0 en `docs/adr/` (SDF-1).

@@ -49,6 +49,7 @@ function runAction(config: string | null, inputs: Record<string, string> = {}): 
       GITHUB_STEP_SUMMARY: path.join(workspace, "summary.md"),
       ACTION_PATH: posix(actionDir),
       CONFIG_FILE: input("config-file"),
+      WORKING_DIRECTORY: input("working-directory"),
       INPUT_RUNTIME: input("runtime"),
       INPUT_RUNTIME_VERSION: input("runtime-version"),
       INPUT_PACKAGE_MANAGER: input("package-manager"),
@@ -118,6 +119,18 @@ describe("step resolve", () => {
     const r = runAction(null);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("No se encontró el archivo de configuración .devops/config.yml");
+  });
+
+  it("working-directory prefija las rutas de la matrix", () => {
+    const r = runAction(MINIMAL, { "working-directory": "services/api/" });
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.outputs.matrix!)).toEqual([{ name: "node-api", path: "services/api" }]);
+  });
+
+  it("rechaza un working-directory fuera del repositorio", () => {
+    const r = runAction(MINIMAL, { "working-directory": "../otro" });
+    expect(r.status).toBe(2);
+    expect(r.stdout).toContain("debe ser una ruta dentro del repositorio");
   });
 
   it("respeta config-file", () => {

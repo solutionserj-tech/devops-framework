@@ -1,0 +1,279 @@
+# CI reutilizable (§3.1, §6.1 · SDF-27). Contrato: docs/contracts/ci.md.
+#
+# resolve → lint · build · test-unit · test-integration · test-e2e · coverage
+#
+# Cada control es un job independiente, activado por la configuración resuelta,
+# con su propio check en el PR (§13). Las referencias internas apuntan a @main;
+# la release las fija al tag (ADR 0003 §2).
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+      runtime:
+        description: Sobrescribe runtime.language. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      runtime-version:
+        description: Sobrescribe runtime.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager:
+        description: Sobrescribe packageManager.name. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager-version:
+        description: Sobrescribe packageManager.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+    outputs:
+      config:
+        description: Configuración resuelta (JSON).
+        value: ${{ jobs.resolve.outputs.config }}
+      matrix:
+        description: Unidades procesadas, [{"name", "path"}] (JSON).
+        value: ${{ jobs.resolve.outputs.matrix }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.config-file }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.config.outputs.config }}
+      matrix: ${{ steps.config.outputs.matrix }}
+      # workflows.ci: false (§4) desactiva todo el CI sin quitar el workflow hijo.
+      # Se compara el JSON como texto: en las expresiones, null == false es true.
+      enabled: ${{ steps.config.outputs.config != '' && toJSON(fromJSON(steps.config.outputs.config).workflows.ci) != 'false' }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}
+          runtime: ${{ inputs.runtime }}
+          runtime-version: ${{ inputs.runtime-version }}
+          package-manager: ${{ inputs.package-manager }}
+          package-manager-version: ${{ inputs.package-manager-version }}
+
+      - name: CI desactivado
+        if: toJSON(fromJSON(steps.config.outputs.config).workflows.ci) == 'false'
+        shell: bash
+        run: echo "::notice title=CI desactivado::workflows.ci es false en la configuración; no se ejecuta ningún control."
+
+  lint:
+    name: lint (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.lint.enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          suite: lint
+
+  build:
+    name: build (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.build.enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-build@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+
+  test-unit:
+    name: test-unit (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.tests.unit.enabled
+    # required: false → el fallo se ve en el job, pero no hace fallar el workflow.
+    continue-on-error: ${{ !fromJSON(needs.resolve.outputs.config).ci.tests.unit.required }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          suite: unit
+
+  test-integration:
+    name: test-integration (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.tests.integration.enabled
+    continue-on-error: ${{ !fromJSON(needs.resolve.outputs.config).ci.tests.integration.required }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          suite: integration
+
+  test-e2e:
+    name: test-e2e (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.tests.e2e.enabled
+    continue-on-error: ${{ !fromJSON(needs.resolve.outputs.config).ci.tests.e2e.required }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          suite: e2e
+
+  coverage:
+    name: coverage (${{ matrix.unit.name }})
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && fromJSON(needs.resolve.outputs.config).ci.tests.coverage.enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      # Ejecuta el script coverage y aplica ci.tests.coverage.threshold (ADR 0010).
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          suite: coverage

@@ -5,6 +5,7 @@
  *     --config .devops/config.yml \
  *     [--workspace <repo consumidor>] [--framework-root <repo framework>] \
  *     [--input runtime=node --input package-manager=pnpm] \
+ *     [--working-directory <raíz del proyecto dentro del repositorio>] \
  *     [--output-file resolved.json]
  *
  * Códigos de salida: 0 configuración válida · 1 configuración inválida · 2 error interno.
@@ -35,6 +36,7 @@ function main(): number {
       "framework-root": { type: "string" },
       input: { type: "string", multiple: true, default: [] },
       "output-file": { type: "string" },
+      "working-directory": { type: "string", default: "." },
     },
     strict: true,
   });
@@ -87,9 +89,16 @@ function main(): number {
     return 1;
   }
 
-  const payload = { config: result.config, matrix: result.matrix, sources: result.sources };
+  // Las rutas de la matrix son relativas a la raíz del proyecto; se devuelven
+  // relativas a la raíz del repositorio para que los jobs las usen directamente.
+  const base = path.posix.normalize(values["working-directory"]!.split(path.sep).join("/"));
+  if (base.startsWith("../") || path.posix.isAbsolute(base)) {
+    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibió "${values["working-directory"]}".`);
+  }
+  const matrix = result.matrix.map((u) => ({ ...u, path: path.posix.join(base, u.path) }));
+  const payload = { config: result.config, matrix, sources: result.sources };
   if (outputFile) {
-    appendFileSync(outputFile, `config=${JSON.stringify(result.config)}\nmatrix=${JSON.stringify(result.matrix)}\n`);
+    appendFileSync(outputFile, `config=${JSON.stringify(result.config)}\nmatrix=${JSON.stringify(matrix)}\n`);
   }
   if (values["output-file"]) writeFileSync(values["output-file"], JSON.stringify(payload, null, 2) + "\n");
   if (summaryFile) {

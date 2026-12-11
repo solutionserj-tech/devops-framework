@@ -15438,7 +15438,8 @@ function main() {
       workspace: { type: "string" },
       "framework-root": { type: "string" },
       input: { type: "string", multiple: true, default: [] },
-      "output-file": { type: "string" }
+      "output-file": { type: "string" },
+      "working-directory": { type: "string", default: "." }
     },
     strict: true
   });
@@ -15484,10 +15485,15 @@ La configuraci\xF3n no es v\xE1lida (${result.errors.length} error${result.error
     }
     return 1;
   }
-  const payload = { config: result.config, matrix: result.matrix, sources: result.sources };
+  const base = import_node_path3.default.posix.normalize(values["working-directory"].split(import_node_path3.default.sep).join("/"));
+  if (base.startsWith("../") || import_node_path3.default.posix.isAbsolute(base)) {
+    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibi\xF3 "${values["working-directory"]}".`);
+  }
+  const matrix = result.matrix.map((u) => ({ ...u, path: import_node_path3.default.posix.join(base, u.path) }));
+  const payload = { config: result.config, matrix, sources: result.sources };
   if (outputFile) {
     (0, import_node_fs3.appendFileSync)(outputFile, `config=${JSON.stringify(result.config)}
-matrix=${JSON.stringify(result.matrix)}
+matrix=${JSON.stringify(matrix)}
 `);
   }
   if (values["output-file"]) (0, import_node_fs3.writeFileSync)(values["output-file"], JSON.stringify(payload, null, 2) + "\n");

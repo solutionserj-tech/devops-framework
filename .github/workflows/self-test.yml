@@ -1,4 +1,4 @@
-# Self-test del framework sobre sí mismo (SDF-24, SDF-25; se amplía en SDF-28).
+# Self-test del framework sobre sí mismo (SDF-24, SDF-25, SDF-27; se amplía en SDF-28).
 name: self-test
 
 on:
@@ -146,3 +146,30 @@ jobs:
           test "$PNPM_VERSION" = "10.12.1"              # del campo packageManager
           test "$(pnpm --version)" = "10.12.1"
           test "$MISSING_SCRIPT" = "failure"
+
+  # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
+  # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
+  ci-workflow:
+    name: ci.yml (node-pnpm)
+    uses: ./.github/workflows/ci.yml
+    with:
+      config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+      working-directory: tests/fixtures/projects/node-pnpm
+      runtime: node
+      package-manager: pnpm
+
+  ci-workflow-outputs:
+    name: ci.yml outputs
+    needs: ci-workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar outputs
+        shell: bash
+        env:
+          CONFIG: ${{ needs.ci-workflow.outputs.config }}
+          MATRIX: ${{ needs.ci-workflow.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
+          echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null

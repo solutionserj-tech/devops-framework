@@ -26,6 +26,7 @@ Hace checkout del repositorio caller, valida y resuelve `.devops/config.yml` y e
 | `runtime-version` | vacío | Sobrescribe `runtime.version`. |
 | `package-manager` | vacío | Sobrescribe `packageManager.name`. |
 | `package-manager-version` | vacío | Sobrescribe `packageManager.version`. |
+| `working-directory` | `.` | Raíz del proyecto dentro del repositorio. Las rutas de `matrix` salen relativas a la raíz del repositorio (p. ej. `services/api`). |
 | `checkout` | `true` | Usa `false` solo si el job ya hizo checkout del caller. |
 
 Un input vacío significa **no informado**: no pisa el valor de `config.yml`. Un input informado gana a `config.yml`, salvo que lo impida una política obligatoria (ADR 0005).
@@ -35,7 +36,7 @@ Un input vacío significa **no informado**: no pisa el valor de `config.yml`. Un
 | Output | Contenido |
 |---|---|
 | `config` | Configuración resuelta (JSON en una línea): defaults de organización < tipo de proyecto < `config.yml` < inputs. |
-| `matrix` | Unidades a construir, `[{"name", "path"}]`. En la Fase 1 siempre es una sola (`path: "."`). |
+| `matrix` | Unidades a construir, `[{"name", "path"}]`, con `path` relativa a la raíz del repositorio. En la Fase 1 siempre es una sola: la raíz del proyecto. |
 
 `intent` se añade en la Fase 2 (Branching Strategy Engine).
 
