@@ -23,7 +23,7 @@
 |----|----------|--------|------------|--------|
 | D1 | Organización dueña del repositorio. | §01 | **`solutionserj-tech`**. Las plantillas sustituyen `KUSKIQTECH` por `solutionserj-tech`. [ADR 0001](adr/0001-organizacion-duena.md) | Aceptada |
 | D2 | Visibilidad del framework y estrategia de acceso. | §09, §14 | **Privado** + *Settings → Actions → Access: "Accessible from repositories in the organization"*. Pendiente aplicarlo en GitHub. [ADR 0002](adr/0002-visibilidad-y-acceso.md) | Aceptada |
-| D3 | Cómo leen los workflows `configs/` y `adapters/` del framework. | §09, §14 | Desde la Composite Action vía `${{ github.action_path }}/../../..`. Plan B: `actions/checkout` del framework. Se valida en SDF-24. [ADR 0003](adr/0003-lectura-configs-adapters.md) | Aceptada |
+| D3 | Cómo leen los workflows `configs/` y `adapters/` del framework. | §09, §14 | Desde la Composite Action vía `${{ github.action_path }}/../../..`. Plan B: `actions/checkout` del framework. Referencias internas completas (`@main`), fijadas al tag en cada release. Se valida en SDF-24. [ADR 0003](adr/0003-lectura-configs-adapters.md) | Aceptada |
 | D4 | Lenguaje del resolver y de los motores (`scripts/`). | §05, §08 | **TypeScript** compilado en un único bundle (`scripts/dist/`, versionado) y ejecutado con el Node del runner. [ADR 0004](adr/0004-lenguaje-scripts.md) | Aceptada |
 | D5 | Qué hacer cuando un repositorio intenta debilitar una política obligatoria. | §05, §09 | **Fallar** con error accionable: clave, valor permitido y política. [ADR 0005](adr/0005-politicas-obligatorias.md) | Aceptada |
 | D6 | Persistencia del DORA Event Collector. | §07 | **Aplazada.** Debe resolverse antes de la Fase 6. [ADR 0006](adr/0006-persistencia-dora.md) | **Pendiente** |
@@ -86,11 +86,12 @@
   - `tests/unit` (resolver y schema);
   - `tests/fixtures/configs` (válidos e inválidos, incluido el YAML literal de §5);
   - `tests/fixtures/projects/node-pnpm`;
-  - un self-test que invoca `ci.yml` localmente (`uses: ./.github/workflows/ci.yml`);
+  - un self-test que invoca las Composite Actions (`uses: ./.github/actions/...`) y `ci.yml` (`uses: ./.github/workflows/ci.yml`); las referencias internas de `ci.yml` resuelven a `@main` (ADR 0003 §2);
+  - una prueba que exige referencias internas completas con `@main` y terceros fijados por SHA;
   - `actionlint` sobre todos los workflows.
 - **Plantilla de consumidor** `docs/consumer-templates/ci.yml`, idéntica a §6.1.
 - **Piloto `node-api`** consumiendo CI.
-- **Tag** `v0.1.0`.
+- **Tag** `v0.1.0`, en un commit con las referencias internas fijadas a `@v0.1.0` (ADR 0003 §2).
 
 ### Criterios de salida
 
