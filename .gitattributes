@@ -1,0 +1,9 @@
+# Los workflows, acciones y scripts se ejecutan en runners Linux: forzar LF.
+* text=auto eol=lf
+
+# El bundle compilado se trata como generado (no se muestra en diffs de PR).
+scripts/dist/** linguist-generated=true -diff
+
+*.png binary
+*.jpg binary
+*.zip binary

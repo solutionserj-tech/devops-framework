@@ -1,0 +1,41 @@
+name: setup-runtime
+description: >-
+  Instala el runtime y la versión que fija la configuración resuelta, según su
+  adapter (adapters/runtimes/<runtime>). §08.1 · SDF-25.
+
+inputs:
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+
+outputs:
+  language:
+    description: Runtime instalado.
+    value: ${{ steps.plan.outputs.language }}
+  version:
+    description: Versión solicitada (config > archivo de versión > default del adapter).
+    value: ${{ steps.plan.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolver runtime
+      id: plan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}   # raíz del framework = ../../.. (ADR 0003)
+        DEVOPS_CONFIG: ${{ inputs.config }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: node "$ACTION_PATH/../../../scripts/dist/adapters.cjs" runtime --working-directory "$WORKING_DIRECTORY"
+
+    # Un paso por runtime: los `uses:` no admiten expresiones (plan §2, limitación técnica).
+    - name: Node.js ${{ steps.plan.outputs.version }}
+      if: steps.plan.outputs.setup == 'setup-node'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.plan.outputs.version }}
+        package-manager-cache: false   # la caché la gestiona setup-package-manager

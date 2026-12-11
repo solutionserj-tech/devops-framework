@@ -1,0 +1,27 @@
+name: execute-tests
+description: >-
+  Ejecuta un control de CI (lint, unit, integration, e2e o coverage) con el script que define el adapter. Con coverage, aplica ci.tests.coverage.threshold (ADR 0010). §08.1 · SDF-25.
+
+inputs:
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+  suite:
+    description: "lint | unit | integration | e2e | coverage"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: execute-tests
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}   # raíz del framework = ../../.. (ADR 0003)
+        DEVOPS_CONFIG: ${{ inputs.config }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        SUITE: ${{ inputs.suite }}
+      run: node "$ACTION_PATH/../../../scripts/dist/adapters.cjs" test --suite "$SUITE" --working-directory "$WORKING_DIRECTORY"

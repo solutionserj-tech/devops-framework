@@ -1,0 +1,6 @@
+# expect: instancePath="/ci" keyword=additionalProperties additionalProperty=test
+version: "1.0"
+project: { name: node-api, type: backend }
+ci:
+  test:
+    unit: { enabled: true }

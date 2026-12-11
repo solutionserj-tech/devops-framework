@@ -1,0 +1,5 @@
+# expect: instancePath="/branching" keyword=required missingProperty=rules
+version: "1.0"
+project: { name: node-api, type: backend }
+branching:
+  strategy: custom

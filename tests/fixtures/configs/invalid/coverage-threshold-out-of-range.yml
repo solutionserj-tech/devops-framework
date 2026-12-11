@@ -1,0 +1,6 @@
+# expect: instancePath="/ci/tests/coverage/threshold" keyword=maximum
+version: "1.0"
+project: { name: node-api, type: backend }
+ci:
+  tests:
+    coverage: { enabled: true, threshold: 120 }

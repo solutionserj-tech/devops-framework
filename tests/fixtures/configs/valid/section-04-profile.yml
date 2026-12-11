@@ -1,0 +1,18 @@
+# Bloque literal de la Propuesta técnica v1.1, §04 ("Ejemplo de selección de perfil"),
+# con el mínimo obligatorio (version, project) añadido para que sea un archivo completo.
+version: "1.0"
+project:
+  name: orders-api
+  type: backend
+framework:
+  version: "v1"
+  profile: advanced
+workflows:
+  ci: true
+  cd: true
+  security: true
+  code-quality: true
+  observability: true
+  dora-metrics: true
+  variables-scan: true
+  infrastructure: false

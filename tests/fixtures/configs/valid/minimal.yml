@@ -1,0 +1,5 @@
+# Configuración mínima: todo lo demás lo aportan los defaults y el perfil.
+version: "1.0"
+project:
+  name: node-api
+  type: backend

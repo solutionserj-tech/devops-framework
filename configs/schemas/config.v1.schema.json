@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/solutionserj-tech/devops-framework/configs/schemas/config.v1.schema.json",
+  "title": "DevOps Framework · .devops/config.yml (v1)",
+  "description": "Configuración declarativa de un repositorio consumidor (§05). El schema NO define valores por defecto: una clave ausente significa 'no informado' y la resuelve el resolver según la precedencia organization < project-type < config.yml < inputs (§05). Las políticas obligatorias (configs/policies/) no se validan aquí sino en el resolver (ADR 0005).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project"],
+  "properties": {
+    "version": {
+      "description": "Versión del formato de este archivo. La versión mayor debe coincidir con la del schema (1).",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "examples": ["1.0"]
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "description": "Identificador del proyecto (minúsculas, dígitos y guiones).",
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "maxLength": 100,
+          "examples": ["orders-api"]
+        },
+        "type": {
+          "description": "Tipo de proyecto; selecciona configs/defaults/project-types/<type>.yml.",
+          "enum": ["backend", "frontend", "library", "infrastructure"]
+        },
+        "structure": {
+          "description": "single: un paquete. monorepo: varios paquetes ejecutados como matrix (§08.1).",
+          "enum": ["single", "monorepo"]
+        }
+      }
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "description": "Versión del framework que consume el repositorio; debe coincidir con el ref de los `uses:` (@v1).",
+          "type": "string",
+          "pattern": "^v[0-9]+(\\.[0-9]+){0,2}$",
+          "examples": ["v1"]
+        },
+        "profile": {
+          "description": "Perfil de adopción (§04); aporta los valores iniciales de `workflows`.",
+          "enum": ["basic", "standard", "advanced", "infrastructure", "library"]
+        }
+      }
+    },
+    "workflows": {
+      "description": "Activa o desactiva cada capacidad respecto a lo que aporta el perfil (§04). Las claves son los puntos de entrada del catálogo (§03, §10).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ci": { "type": "boolean" },
+        "cd": { "type": "boolean" },
+        "security": { "type": "boolean" },
+        "code-quality": { "type": "boolean" },
+        "variables-scan": { "type": "boolean" },
+        "observability": { "type": "boolean" },
+        "dora-metrics": { "type": "boolean" },
+        "release": { "type": "boolean" },
+        "artifact": { "type": "boolean" },
+        "infrastructure": { "type": "boolean" },
+        "iac-scan": { "type": "boolean" },
+        "compliance": { "type": "boolean" }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language"],
+      "properties": {
+        "language": {
+          "description": "Runtime (§08.1). Que exista el valor no implica que su adapter esté disponible en esta versión del framework.",
+          "enum": ["node", "java", "python", "dotnet", "go", "php", "ruby"]
+        },
+        "version": {
+          "description": "Versión del runtime, siempre entre comillas (en YAML, 3.10 sin comillas se lee como 3.1).",
+          "type": "string",
+          "minLength": 1,
+          "examples": ["22", "21", "3.12"]
+        }
+      }
+    },
+    "packageManager": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "Gestor de paquetes (§08.1). La compatibilidad con runtime.language la valida el resolver.",
+          "enum": ["npm", "pnpm", "yarn", "bun", "maven", "gradle", "pip", "poetry", "uv", "nuget", "go-modules", "composer", "bundler"]
+        },
+        "version": {
+          "description": "Versión del gestor, entre comillas.",
+          "type": "string",
+          "minLength": 1,
+          "examples": ["10"]
+        }
+      }
+    },
+    "branching": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy"],
+      "properties": {
+        "strategy": {
+          "description": "Estrategia de ramas del Branching Strategy Engine (§08.2).",
+          "enum": ["git-flow", "github-flow", "trunk-based", "custom"]
+        },
+        "rules": {
+          "description": "Solo con strategy: custom. Reglas evaluadas en orden; gana la primera que coincide.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["branch", "intent"],
+            "properties": {
+              "branch": {
+                "description": "Patrón glob de rama, p. ej. release/*.",
+                "type": "string",
+                "minLength": 1
+              },
+              "events": {
+                "description": "Eventos de GitHub a los que aplica la regla. Ausente: todos.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "enum": ["push", "pull_request", "workflow_dispatch", "release", "schedule"] }
+              },
+              "intent": {
+                "description": "Intent normalizado que devuelve la regla.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "strategy": { "const": "custom" } } },
+      "then": { "properties": { "rules": true }, "required": ["rules"] },
+      "else": { "not": { "properties": { "rules": true }, "required": ["rules"] } }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lint": { "$ref": "#/$defs/toggle" },
+        "build": { "$ref": "#/$defs/toggle" },
+        "tests": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "unit": { "$ref": "#/$defs/testSuite" },
+            "integration": { "$ref": "#/$defs/testSuite" },
+            "e2e": { "$ref": "#/$defs/testSuite" },
+            "coverage": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "threshold": {
+                  "description": "Porcentaje mínimo de cobertura (0–100). CI es quien lo aplica (ADR 0010).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "security": {
+      "description": "Controles de seguridad (§3.2). SCA y secrets son obligatorios por política: ponerlos a false hace fallar el resolver (ADR 0005).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sast": { "type": "boolean" },
+        "sca": { "type": "boolean" },
+        "secrets": { "type": "boolean" },
+        "container": { "type": "boolean" },
+        "iac": { "type": "boolean" }
+      }
+    },
+    "deployment": {
+      "description": "Dimensiones independientes del Deployment Engine (§08.3).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "provider": { "enum": ["aws", "azure", "gcp", "on-premise"] },
+        "platform": { "enum": ["ecs", "kubernetes", "lambda", "functions", "vm", "static-hosting"] },
+        "strategy": { "enum": ["rolling", "blue-green", "canary", "recreate", "static-publish"] }
+      },
+      "if": {
+        "properties": { "enabled": { "const": true } },
+        "required": ["enabled"]
+      },
+      "then": {
+        "properties": { "provider": true, "platform": true, "strategy": true },
+        "required": ["provider", "platform", "strategy"]
+      }
+    },
+    "observability": {
+      "description": "Proveedor de observabilidad (§07). El primer adapter disponible es grafana (ADR 0007).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "enum": ["grafana", "new-relic", "datadog", "custom-api"] },
+        "deployment-events": { "type": "boolean" },
+        "dora": { "type": "boolean" }
+      }
+    }
+  },
+  "$defs": {
+    "toggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "testSuite": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "required": {
+          "description": "true: un fallo de la suite falla el pipeline. false: se reporta pero no bloquea.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

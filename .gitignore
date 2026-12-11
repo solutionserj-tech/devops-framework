@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# scripts/dist/ SÍ se versiona (ADR 0004): no ignorar.
+
+# Cobertura y salidas de pruebas
+coverage/
+*.lcov
+test-results/
+
+# Entorno local
+.env
+.env.*
+!.env.example
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+.idea/
+.DS_Store
+Thumbs.db
+
+# Configuración local de herramientas
+.mcp.json
+.claude/settings.local.json

@@ -1,0 +1,12 @@
+{
+  "name": "node-pnpm-fixture",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "lint": "node -e \"console.log('lint ok')\"",
+    "test:unit": "node -e \"console.log('unit ok')\"",
+    "test:e2e": "node -e \"process.exit(Number(process.env.E2E_EXIT || 0))\"",
+    "coverage": "node scripts/coverage.cjs",
+    "build": "node -e \"console.log('build ok')\""
+  }
+}

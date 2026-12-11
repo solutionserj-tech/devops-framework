@@ -1,0 +1,30 @@
+# Defaults de la organización: capa de menor prioridad (§05).
+# Orden: organization < project-type < .devops/config.yml < inputs del workflow.
+# Los controles obligatorios no se definen aquí sino en configs/policies/ (ADR 0005).
+# Fase 1: base mínima. SDF-33 (Fase 2) la completa.
+project:
+  structure: single
+framework:
+  version: "v1"
+  profile: basic
+branching:
+  strategy: github-flow
+ci:
+  lint: { enabled: true }
+  build: { enabled: true }
+  tests:
+    unit: { enabled: true, required: true }
+    integration: { enabled: false, required: false }
+    e2e: { enabled: false, required: false }
+    coverage: { enabled: true, threshold: 80 }
+security:
+  sast: true
+  sca: true
+  secrets: true
+  container: false
+  iac: false
+deployment:
+  enabled: false
+observability:
+  deployment-events: false
+  dora: false

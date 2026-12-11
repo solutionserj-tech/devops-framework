@@ -1,0 +1,11 @@
+version: "1.0"
+project:
+  name: node-pnpm
+  type: backend
+runtime:
+  language: node
+packageManager:
+  name: pnpm
+ci:
+  tests:
+    integration: { enabled: false, required: false }

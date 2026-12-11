@@ -1,0 +1,175 @@
+# Self-test del framework sobre sí mismo (SDF-24, SDF-25, SDF-27; se amplía en SDF-28).
+name: self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-config:
+    name: validate-config (${{ matrix.case }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: config mínima
+            config-file: tests/fixtures/configs/valid/minimal.yml
+            expect: success
+          - case: §5 literal + inputs §6.1
+            config-file: tests/fixtures/configs/valid/section-05-literal.yml
+            runtime: node
+            package-manager: pnpm
+            expect: success
+          - case: clave desconocida
+            config-file: tests/fixtures/configs/invalid/unknown-key.yml
+            expect: failure
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: validate-config
+        id: validate
+        continue-on-error: true
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: ${{ matrix.config-file }}
+          runtime: ${{ matrix.runtime }}
+          package-manager: ${{ matrix.package-manager }}
+
+      - name: Comprobar resultado
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.validate.outcome }}
+          EXPECTED: ${{ matrix.expect }}
+          CONFIG: ${{ steps.validate.outputs.config }}
+          MATRIX: ${{ steps.validate.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          if [ "$OUTCOME" != "$EXPECTED" ]; then
+            echo "::error::Se esperaba '$EXPECTED' y validate-config terminó en '$OUTCOME'."
+            exit 1
+          fi
+          if [ "$EXPECTED" = success ]; then
+            echo "$CONFIG" | jq -e '.project.name and .ci.tests.coverage.threshold' >/dev/null
+            echo "$MATRIX" | jq -e 'length == 1 and .[0].path == "."' >/dev/null
+          fi
+
+  # Cadena completa de acciones de CI sobre el proyecto fixture node-pnpm.
+  ci-actions:
+    name: acciones de CI (node-pnpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: config
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+          checkout: "false"
+
+      - id: runtime
+        uses: ./.github/actions/setup-runtime
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - id: pm
+        uses: ./.github/actions/setup-package-manager
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - uses: ./.github/actions/install-dependencies
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: lint
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: unit
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: coverage
+
+      - uses: ./.github/actions/execute-build
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      # Un script ausente debe fallar con un error accionable.
+      - id: missing-script
+        continue-on-error: true
+        uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: integration
+
+      - name: Comprobar versiones y resultados
+        shell: bash
+        env:
+          NODE_REQUESTED: ${{ steps.runtime.outputs.version }}
+          PNPM_VERSION: ${{ steps.pm.outputs.version }}
+          MISSING_SCRIPT: ${{ steps.missing-script.outcome }}
+        run: |
+          set -euo pipefail
+          test "$NODE_REQUESTED" = "22.11.0"            # de .nvmrc
+          test "$(node --version)" = "v22.11.0"
+          test "$PNPM_VERSION" = "10.12.1"              # del campo packageManager
+          test "$(pnpm --version)" = "10.12.1"
+          test "$MISSING_SCRIPT" = "failure"
+
+  # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
+  # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
+  ci-workflow:
+    name: ci.yml (node-pnpm)
+    uses: ./.github/workflows/ci.yml
+    with:
+      config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+      working-directory: tests/fixtures/projects/node-pnpm
+      runtime: node
+      package-manager: pnpm
+
+  ci-workflow-outputs:
+    name: ci.yml outputs
+    needs: ci-workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar outputs
+        shell: bash
+        env:
+          CONFIG: ${{ needs.ci-workflow.outputs.config }}
+          MATRIX: ${{ needs.ci-workflow.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
+          echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
