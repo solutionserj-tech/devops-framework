@@ -5,7 +5,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | ADR | Decisión | Estado | Jira | Bloquea |
 |-----|----------|--------|------|---------|
 | [0001](0001-organizacion-duena.md) | Organización dueña: `solutionserj-tech` | Aceptada | SDF-10 | publicación de `v1` |
-| [0002](0002-visibilidad-y-acceso.md) | Repo privado + acceso Actions a nivel organización | Aceptada | SDF-11 | Fase 1 |
+| [0002](0002-visibilidad-y-acceso.md) | Repo público: lo consume cualquier repositorio sin configurar acceso | Aceptada | SDF-11 | Fase 1 |
 | [0003](0003-lectura-configs-adapters.md) | `configs/` y `adapters/` se leen vía `github.action_path`; referencias internas fijadas en cada release | Aceptada | SDF-12 | Fase 1 |
 | [0004](0004-lenguaje-scripts.md) | TypeScript compilado en un único bundle | Aceptada | SDF-13 | Fase 1 |
 | [0005](0005-politicas-obligatorias.md) | Debilitar una política obligatoria **falla** | Aceptada | SDF-14 | Fase 1 |

@@ -22,7 +22,7 @@
 | ID | Decisión | Origen | Resolución | Estado |
 |----|----------|--------|------------|--------|
 | D1 | Organización dueña del repositorio. | §01 | **`solutionserj-tech`**. Las plantillas sustituyen `KUSKIQTECH` por `solutionserj-tech`. [ADR 0001](adr/0001-organizacion-duena.md) | Aceptada |
-| D2 | Visibilidad del framework y estrategia de acceso. | §09, §14 | **Privado** + *Settings → Actions → Access: "Accessible from repositories in the organization"*. Pendiente aplicarlo en GitHub. [ADR 0002](adr/0002-visibilidad-y-acceso.md) | Aceptada |
+| D2 | Visibilidad del framework y estrategia de acceso. | §09, §14 | **Público** (revisado el 2026-12-11), para que lo usen también repositorios de cuentas personales. Sin configuración de acceso; SDF-11 deja de ser necesaria. [ADR 0002](adr/0002-visibilidad-y-acceso.md) | Aceptada |
 | D3 | Cómo leen los workflows `configs/` y `adapters/` del framework. | §09, §14 | Desde la Composite Action vía `${{ github.action_path }}/../../..`. Plan B: `actions/checkout` del framework. Referencias internas completas (`@main`), fijadas al tag en cada release. Se valida en SDF-24. [ADR 0003](adr/0003-lectura-configs-adapters.md) | Aceptada |
 | D4 | Lenguaje del resolver y de los motores (`scripts/`). | §05, §08 | **TypeScript** compilado en un único bundle (`scripts/dist/`, versionado) y ejecutado con el Node del runner. [ADR 0004](adr/0004-lenguaje-scripts.md) | Aceptada |
 | D5 | Qué hacer cuando un repositorio intenta debilitar una política obligatoria. | §05, §09 | **Fallar** con error accionable: clave, valor permitido y política. [ADR 0005](adr/0005-politicas-obligatorias.md) | Aceptada |
@@ -388,7 +388,7 @@ Post-MVP. Se prioriza según la demanda.
 
 | Riesgo | Mitigación |
 |--------|------------|
-| Acceso al framework privado | D2, D3 |
+| Acceso al framework privado | D2 (repositorio público), D3 |
 | Configuración YAML no resuelta | Resolver de la Fase 1 |
 | Permisos encadenados | Convención de permisos (§2 del plan) |
 | Triggers duplicados | Plantillas y prueba de la Fase 2 + `concurrency` |
