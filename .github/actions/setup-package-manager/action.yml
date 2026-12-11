@@ -1,0 +1,45 @@
+name: setup-package-manager
+description: >-
+  Instala el gestor de paquetes y restaura su caché, según su adapter
+  (adapters/package-managers/<gestor>). Requiere setup-runtime antes. §08.1 · SDF-25.
+
+inputs:
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+
+outputs:
+  name:
+    description: Gestor de paquetes instalado.
+    value: ${{ steps.setup.outputs.name }}
+  version:
+    description: Versión instalada (config > campo packageManager > default del adapter).
+    value: ${{ steps.setup.outputs.version }}
+  cache-hit:
+    description: "'true' si la caché coincidió exactamente con el lockfile."
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Instalar gestor de paquetes
+      id: setup
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}   # raíz del framework = ../../.. (ADR 0003)
+        DEVOPS_CONFIG: ${{ inputs.config }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: node "$ACTION_PATH/../../../scripts/dist/adapters.cjs" package-manager --working-directory "$WORKING_DIRECTORY"
+
+    - name: Caché de dependencias
+      id: cache
+      if: steps.setup.outputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.setup.outputs.cache-path }}
+        key: ${{ steps.setup.outputs.cache-key }}
+        restore-keys: ${{ steps.setup.outputs.cache-restore-key }}

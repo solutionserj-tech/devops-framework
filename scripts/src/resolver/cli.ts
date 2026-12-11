@@ -15,26 +15,9 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { resolve } from "./resolve";
 import type { Diagnostic } from "./types";
+import { annotation, escapeData, humanReadable } from "../shared/annotations";
 
-// Escapado de los comandos de workflow de GitHub Actions.
-const escapeData = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-const escapeProperty = (s: string) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
-
-export function annotation(d: Diagnostic): string {
-  const props = [
-    d.file && `file=${escapeProperty(d.file)}`,
-    d.line && `line=${d.line}`,
-    d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.severity === "error" ? "Configuración inválida" : "Aviso de configuración")}`,
-  ].filter(Boolean);
-  const body = d.hint ? `${d.message}\n${d.hint}` : d.message;
-  return `::${d.severity} ${props.join(",")}::${escapeData(body)}`;
-}
-
-export function humanReadable(d: Diagnostic): string {
-  const where = d.file ? `${d.file}${d.line ? `:${d.line}${d.col ? `:${d.col}` : ""}` : ""}` : "(workflow)";
-  return [`${d.severity === "error" ? "✖" : "⚠"} ${where}  ${d.message}`, d.hint && `    ${d.hint}`].filter(Boolean).join("\n");
-}
+export { annotation, humanReadable };
 
 function summaryTable(title: string, diagnostics: Diagnostic[]): string {
   const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");

@@ -1,0 +1,30 @@
+# Adapter de gestor de paquetes pnpm (§08.1, SDF-26). Formato: adapters/README.md.
+schema: 1
+name: pnpm
+kind: package-manager
+runtime: node
+
+# Versión: packageManager.version de la config > campo "packageManager" de
+# package.json > default.
+default-version: "10"
+manifest-file: package.json
+lockfile: pnpm-lock.yaml
+
+# Comandos. {version} y {script} los sustituye el motor (valores validados).
+setup: npm install --global pnpm@{version}
+install: pnpm install --frozen-lockfile
+run-script: pnpm run {script}
+
+cache:
+  path-command: pnpm store path --silent
+  key-files: [pnpm-lock.yaml]
+
+# Tarea del framework → script de package.json. El motor comprueba que el
+# script existe antes de ejecutarlo y, si falta, dice cómo corregirlo.
+scripts:
+  lint: lint
+  test:unit: test:unit
+  test:integration: test:integration
+  test:e2e: test:e2e
+  coverage: coverage
+  build: build

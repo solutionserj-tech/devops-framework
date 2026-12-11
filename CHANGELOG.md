@@ -10,5 +10,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - Schema `configs/schemas/config.v1.schema.json` y fixtures válidos e inválidos (SDF-22).
 - Resolver de `.devops/config.yml` (`scripts/dist/resolver.cjs`): validación con errores accionables, precedencia de §05 y políticas obligatorias (SDF-23).
 - Composite Action `validate-config` con outputs `config` y `matrix`, y workflow `self-test` (SDF-24).
+- Composite Actions `setup-runtime`, `setup-package-manager`, `install-dependencies`, `execute-tests` y `execute-build`, con el motor `scripts/dist/adapters.cjs`; coverage con umbral (SDF-25).
+- Adapters `runtimes/node` y `package-managers/pnpm`, con el formato documentado en `adapters/README.md` (SDF-26).
+- Proyecto fixture `tests/fixtures/projects/node-pnpm` y prueba de referencias `uses:` (internas en `@main`, terceros por SHA).
 - Defaults mínimos de organización y tipos de proyecto, y política `security-baseline` (SCA y secrets obligatorios).
 - ADR de la Fase 0 en `docs/adr/` (SDF-1).
+
+### Changed
+
+- ADR 0003 revisado: las referencias internas del framework son completas (`@main`) y se fijan al tag en cada release.
+- Acciones de terceros actualizadas a versiones `node24`: `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `actions/cache` v6.1.0.

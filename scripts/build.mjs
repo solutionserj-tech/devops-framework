@@ -4,6 +4,7 @@ import { build } from "esbuild";
 
 const entryPoints = {
   resolver: "scripts/src/resolver/cli.ts",
+  adapters: "scripts/src/adapters/cli.ts",
 };
 
 for (const [name, entry] of Object.entries(entryPoints)) {

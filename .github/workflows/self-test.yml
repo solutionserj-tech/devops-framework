@@ -1,4 +1,4 @@
-# Self-test del framework sobre sí mismo (SDF-24; se amplía en SDF-28).
+# Self-test del framework sobre sí mismo (SDF-24, SDF-25; se amplía en SDF-28).
 name: self-test
 
 on:
@@ -36,7 +36,7 @@ jobs:
             expect: failure
     steps:
       - name: Checkout del framework
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -66,3 +66,83 @@ jobs:
             echo "$CONFIG" | jq -e '.project.name and .ci.tests.coverage.threshold' >/dev/null
             echo "$MATRIX" | jq -e 'length == 1 and .[0].path == "."' >/dev/null
           fi
+
+  # Cadena completa de acciones de CI sobre el proyecto fixture node-pnpm.
+  ci-actions:
+    name: acciones de CI (node-pnpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: config
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+          checkout: "false"
+
+      - id: runtime
+        uses: ./.github/actions/setup-runtime
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - id: pm
+        uses: ./.github/actions/setup-package-manager
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - uses: ./.github/actions/install-dependencies
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: lint
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: unit
+
+      - uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: coverage
+
+      - uses: ./.github/actions/execute-build
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      # Un script ausente debe fallar con un error accionable.
+      - id: missing-script
+        continue-on-error: true
+        uses: ./.github/actions/execute-tests
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+          suite: integration
+
+      - name: Comprobar versiones y resultados
+        shell: bash
+        env:
+          NODE_REQUESTED: ${{ steps.runtime.outputs.version }}
+          PNPM_VERSION: ${{ steps.pm.outputs.version }}
+          MISSING_SCRIPT: ${{ steps.missing-script.outcome }}
+        run: |
+          set -euo pipefail
+          test "$NODE_REQUESTED" = "22.11.0"            # de .nvmrc
+          test "$(node --version)" = "v22.11.0"
+          test "$PNPM_VERSION" = "10.12.1"              # del campo packageManager
+          test "$(pnpm --version)" = "10.12.1"
+          test "$MISSING_SCRIPT" = "failure"

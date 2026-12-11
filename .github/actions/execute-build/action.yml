@@ -1,0 +1,23 @@
+name: execute-build
+description: >-
+  Ejecuta el build del proyecto con el script que define el adapter. §08.1 · SDF-25.
+
+inputs:
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: execute-build
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}   # raíz del framework = ../../.. (ADR 0003)
+        DEVOPS_CONFIG: ${{ inputs.config }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: node "$ACTION_PATH/../../../scripts/dist/adapters.cjs" build --working-directory "$WORKING_DIRECTORY"

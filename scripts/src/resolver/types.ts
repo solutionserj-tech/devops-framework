@@ -23,6 +23,8 @@ export interface Diagnostic {
   keyword: string;
   message: string;
   hint?: string;
+  /** Título de la anotación; por defecto, "Configuración inválida" o "Aviso de configuración". */
+  title?: string;
   /** Archivo del repositorio consumidor; se usa en las anotaciones de GitHub. */
   file?: string;
   line?: number;

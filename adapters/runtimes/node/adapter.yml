@@ -1,0 +1,21 @@
+# Adapter de runtime Node.js (§08.1, SDF-26). Formato: adapters/README.md.
+schema: 1
+name: node
+kind: runtime
+
+# Paso condicional de setup-runtime que instala este runtime. Los `uses:` no
+# admiten expresiones, así que cada runtime tiene su paso fijado por SHA en la acción.
+setup: setup-node
+
+# Versión: runtime.version de la config > primer archivo encontrado > default.
+default-version: "22"
+version-files: [.nvmrc, .node-version]
+
+# Reporte que lee execute-tests para aplicar ci.tests.coverage.threshold (ADR 0010).
+coverage:
+  format: istanbul-json-summary
+  report: coverage/coverage-summary.json
+  metric: lines
+  hint: >-
+    Genera el reporte json-summary de Istanbul. Jest: --coverageReporters=json-summary.
+    Vitest: coverage.reporter incluye "json-summary".

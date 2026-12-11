@@ -15404,7 +15404,7 @@ function stripSegments(issue) {
   return rest;
 }
 
-// scripts/src/resolver/cli.ts
+// scripts/src/shared/annotations.ts
 var escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 var escapeProperty = (s) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
 function annotation(d) {
@@ -15412,7 +15412,7 @@ function annotation(d) {
     d.file && `file=${escapeProperty(d.file)}`,
     d.line && `line=${d.line}`,
     d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n")}`
+    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n"))}`
   ].filter(Boolean);
   const body = d.hint ? `${d.message}
 ${d.hint}` : d.message;
@@ -15422,6 +15422,8 @@ function humanReadable(d) {
   const where = d.file ? `${d.file}${d.line ? `:${d.line}${d.col ? `:${d.col}` : ""}` : ""}` : "(workflow)";
   return [`${d.severity === "error" ? "\u2716" : "\u26A0"} ${where}  ${d.message}`, d.hint && `    ${d.hint}`].filter(Boolean).join("\n");
 }
+
+// scripts/src/resolver/cli.ts
 function summaryTable(title, diagnostics) {
   const cell = (s) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
   const rows = diagnostics.map(
