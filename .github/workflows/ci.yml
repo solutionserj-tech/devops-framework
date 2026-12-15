@@ -68,7 +68,7 @@ jobs:
       enabled: ${{ steps.config.outputs.config != '' && toJSON(fromJSON(steps.config.outputs.config).workflows.ci) != 'false' }}
     steps:
       - id: config
-        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@v0.1.0
         with:
           config-file: ${{ inputs.config-file }}
           working-directory: ${{ inputs.working-directory }}
@@ -96,19 +96,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
@@ -128,19 +128,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-build@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-build@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
@@ -161,19 +161,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
@@ -194,19 +194,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
@@ -227,19 +227,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
@@ -259,20 +259,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-runtime@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/setup-package-manager@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
-      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/install-dependencies@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
       # Ejecuta el script coverage y aplica ci.tests.coverage.threshold (ADR 0010).
-      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@main
+      - uses: solutionserj-tech/devops-framework/.github/actions/execute-tests@v0.1.0
         with:
           config: ${{ needs.resolve.outputs.config }}
           working-directory: ${{ matrix.unit.path }}
