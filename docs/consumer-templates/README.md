@@ -6,7 +6,7 @@ Workflows hijos listos para copiar en `.github/workflows/` de un repositorio. So
 |---|---|---|---|
 | [`ci.yml`](ci.yml) | §6.1 | [`ci.yml`](../contracts/ci.md) | 1 |
 
-Las de `security.yml` (§6.2) y `observability.yml` (§6.3) llegan con sus workflows centrales, en las fases 3 y 6. Las plantillas por perfil llegan en la Fase 2.
+Las de `security.yml` (§6.2) y `observability.yml` (§6.3) llegan con sus workflows centrales, en las fases 4 y 6. Las plantillas por perfil llegan en la Fase 2.
 
 ## Adoptar CI en un repositorio
 

@@ -6,6 +6,9 @@ import { resolve, type ResolveResult } from "../../../scripts/src/resolver/resol
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
+/** Ref esperado en las referencias internas: main en el código fuente, el tag en el commit de release. */
+export const frameworkRef = process.env.FRAMEWORK_REF || "main";
+
 export function run(configText: string, inputs: Record<string, string> = {}, frameworkRoot = repoRoot): ResolveResult {
   return resolve({ frameworkRoot, configText, configFile: ".devops/config.yml", inputs });
 }

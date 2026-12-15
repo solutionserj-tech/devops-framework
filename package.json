@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
-    "lint:actions": "actionlint"
+    "lint:actions": "actionlint",
+    "pin-refs": "node scripts/pin-refs.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",

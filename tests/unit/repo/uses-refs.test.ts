@@ -2,14 +2,15 @@
  * Reglas sobre los `uses:` del framework (ADR 0003 §2, convenciones del plan §2).
  *
  * - Referencias al propio framework: completas y con `@main` en el código fuente
- *   (la release las fija al tag). `./` solo en workflows de self-test.
+ *   (la release las fija al tag y lo comprueba con FRAMEWORK_REF, docs/releasing.md).
+ *   `./` solo en workflows de self-test.
  * - Acciones de terceros: fijadas por SHA completo.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { repoRoot } from "../resolver/helpers";
+import { frameworkRef, repoRoot } from "../resolver/helpers";
 
 const FRAMEWORK = "solutionserj-tech/devops-framework/";
 
@@ -51,8 +52,8 @@ describe("uses: del framework", () => {
     expect(isSelfTest(file)).toBe(true);
   });
 
-  it.each(all.filter((u) => u.uses.startsWith(FRAMEWORK)))("$file → $uses: referencia interna en @main", ({ uses }) => {
-    expect(uses).toMatch(/@main$/);
+  it.each(all.filter((u) => u.uses.startsWith(FRAMEWORK)))(`$file → $uses: referencia interna en @${frameworkRef}`, ({ uses }) => {
+    expect(uses.split("@")[1]).toBe(frameworkRef);
   });
 
   it.each(all.filter((u) => !u.uses.startsWith("./") && !u.uses.startsWith(FRAMEWORK)))(
