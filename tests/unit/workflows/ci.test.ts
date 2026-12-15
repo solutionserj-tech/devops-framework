@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { repoRoot } from "../resolver/helpers";
+import { frameworkRef, repoRoot } from "../resolver/helpers";
 
 const ciText = readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
 const ci = parse(ciText);
@@ -45,7 +45,7 @@ describe("ci.yml", () => {
 
   it("pasa todos sus inputs a validate-config", () => {
     const step = ci.jobs.resolve.steps.find((s: { id?: string }) => s.id === "config");
-    expect(step.uses).toMatch(/\/validate-config@main$/);
+    expect(step.uses.endsWith(`/validate-config@${frameworkRef}`)).toBe(true);
     for (const name of Object.keys(call.inputs)) expect(step.with[name]).toBe(`\${{ inputs.${name} }}`);
   });
 
@@ -81,7 +81,7 @@ describe("ci.yml", () => {
       const uses: string[] = job.steps.map((s: { uses: string }) => s.uses);
       PREPARE.forEach((p, i) => expect(uses[i]).toContain(p));
       const last = job.steps.at(-1);
-      expect(last.uses).toMatch(suite ? /\/execute-tests@main$/ : /\/execute-build@main$/);
+      expect(last.uses.endsWith(`/${suite ? "execute-tests" : "execute-build"}@${frameworkRef}`)).toBe(true);
       if (suite) expect(last.with.suite).toBe(suite);
       for (const step of job.steps.slice(1)) {
         expect(step.with.config).toBe("${{ needs.resolve.outputs.config }}");

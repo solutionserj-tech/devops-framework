@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+Primera versión: CI centralizado para proyectos Node.js con pnpm. En `0.x`, una versión menor puede incluir cambios incompatibles; fija la versión exacta (`@v0.1.0`). El tag `@v1` llegará con `v1.0.0`.
+
 ### Added
 
 - Esqueleto del repositorio según §10 (SDF-20).
@@ -18,6 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - Plantilla de consumidor `docs/consumer-templates/ci.yml`, idéntica a §6.1 con `ORG` sustituido, y guía de adopción (SDF-29).
 - Proyecto fixture `tests/fixtures/projects/node-pnpm` y prueba de referencias `uses:` (internas en `@main`, terceros por SHA).
 - Defaults mínimos de organización y tipos de proyecto, y política `security-baseline` (SCA y secrets obligatorios).
+- Script `scripts/pin-refs.mjs`, que fija las referencias internas al tag de la release, y proceso de publicación en `docs/releasing.md` (SDF-31).
 - ADR de la Fase 0 en `docs/adr/` (SDF-1).
 
 ### Changed
