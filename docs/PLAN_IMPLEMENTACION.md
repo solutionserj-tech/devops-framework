@@ -17,7 +17,7 @@
 
 ## 1. Fase 0 · Decisiones previas (bloqueantes)
 
-> Resueltas el 2026-12-09. El detalle de cada una está en [`docs/adr/`](adr/README.md).
+> Resueltas el 2026-12-09, salvo D6, resuelta el 2026-12-15. El detalle de cada una está en [`docs/adr/`](adr/README.md).
 
 | ID | Decisión | Origen | Resolución | Estado |
 |----|----------|--------|------------|--------|
@@ -26,7 +26,7 @@
 | D3 | Cómo leen los workflows `configs/` y `adapters/` del framework. | §09, §14 | Desde la Composite Action vía `${{ github.action_path }}/../../..`. Plan B: `actions/checkout` del framework. Referencias internas completas (`@main`), fijadas al tag en cada release. Se valida en SDF-24. [ADR 0003](adr/0003-lectura-configs-adapters.md) | Aceptada |
 | D4 | Lenguaje del resolver y de los motores (`scripts/`). | §05, §08 | **TypeScript** compilado en un único bundle (`scripts/dist/`, versionado) y ejecutado con el Node del runner. [ADR 0004](adr/0004-lenguaje-scripts.md) | Aceptada |
 | D5 | Qué hacer cuando un repositorio intenta debilitar una política obligatoria. | §05, §09 | **Fallar** con error accionable: clave, valor permitido y política. [ADR 0005](adr/0005-politicas-obligatorias.md) | Aceptada |
-| D6 | Persistencia del DORA Event Collector. | §07 | **Aplazada.** Debe resolverse antes de la Fase 6. [ADR 0006](adr/0006-persistencia-dora.md) | **Pendiente** |
+| D6 | Persistencia del DORA Event Collector. | §07 | **PostgreSQL**, con el colector y Grafana autoalojados en contenedores. Grafana solo visualiza. [ADR 0006](adr/0006-persistencia-dora.md) | Aceptada |
 | D7 | Primer proveedor de observabilidad. | §07, §12 | **Grafana**. New Relic pasa a la Fase 8. Excepción a la regla 0.5 para los ejemplos de §5 y §6.3. [ADR 0007](adr/0007-proveedor-observabilidad.md) | Aceptada |
 | D8 | Cloud y destino de los pilotos con CD. | §08.3, §12 | **AWS**: `node-api` → ECS rolling; `react-frontend` → **S3 + CloudFront**. OIDC con un rol por entorno. [ADR 0008](adr/0008-cloud-y-destino-pilotos.md) | Aceptada |
 | D9 | Licenciamiento para SAST y SonarQube. | §3.2, §3.5 | **Sin GHAS, con SonarQube.** SAST arranca con SonarQube; el adapter CodeQL queda en el catálogo, desactivado. [ADR 0009](adr/0009-licencias-sast.md) | Aceptada |
@@ -258,7 +258,7 @@
 ### Entregables
 
 - **Contratos de evento** en `configs/schemas/events/`: `deployment`, `change` (commit/PR, merge timestamp, SHA), `release` e `incident` (detección, recuperación y deployment relacionado). Son la información que necesita cada métrica según la tabla del §7.
-- **DORA Event Collector** (hosting según D6). Valida el contrato, normaliza, deduplica por `event_id` y persiste.
+- **DORA Event Collector** (contenedor autoalojado con PostgreSQL, D6). Valida el contrato, normaliza, deduplica por `event_id` y persiste.
 - **DORA Metrics Engine.** Calcula las cuatro métricas y agrega por repositorio, equipo, producto y organización:
   - Deployment Frequency
   - Lead Time for Changes
@@ -406,6 +406,6 @@ F0 Decisiones ──► F1 Core ──► F2 Perfiles ──► F3 Multi-stack �
                                    ▲ MVP §15 "Primero"                ▲ "Segundo"            ▲ "Tercero"         ▲ "Cuarto"                         ▲ "Quinto"
 ```
 
-- D6 (persistencia DORA) debe estar resuelta antes de empezar la Fase 6.
+- D6 (persistencia DORA), resuelta el 2026-12-15, era requisito de la Fase 6.
 - D8 (cloud y destino) debe estar resuelta antes de empezar la Fase 5.
 - D9 (licencias) debe estar resuelta antes de empezar la Fase 4.

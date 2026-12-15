@@ -1,7 +1,7 @@
 # ADR 0007 · Primer proveedor de observabilidad
 
 - **Estado:** Aceptada
-- **Fecha:** 2026-12-09
+- **Fecha:** 2026-12-09 (revisada el 2026-12-15)
 - **Origen:** §07, §12
 - **Jira:** SDF-16
 
@@ -13,7 +13,7 @@ El plan recomendaba New Relic porque es el proveedor de los ejemplos de §5 (`ob
 
 El primer adapter de observabilidad es **Grafana**: `adapters/observability/grafana`. New Relic pasa al alcance de la Fase 8 (Ampliación), y Grafana sale de ella.
 
-El tipo de instancia (Grafana Cloud o self-hosted) y el backend de datos (Prometheus/Mimir, Loki, anotaciones) se concretan al iniciar la Fase 6, junto con [ADR 0006](0006-persistencia-dora.md).
+La instancia es **autoalojada** y lee los eventos DORA de **PostgreSQL**, según [ADR 0006](0006-persistencia-dora.md) *(concretado el 2026-12-15)*.
 
 ## Consecuencias
 

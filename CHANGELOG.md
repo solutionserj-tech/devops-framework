@@ -22,6 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ### Changed
 
+- ADR 0006 aceptado: los eventos DORA se guardan en PostgreSQL, con el colector y Grafana autoalojados en contenedores (SDF-15). ADR 0007 concreta la instancia de Grafana.
 - ADR 0002 revisado: el framework es público para que lo consuman también repositorios de cuentas personales; SDF-11 deja de ser necesaria.
 - ADR 0003 revisado: las referencias internas del framework son completas (`@main`) y se fijan al tag en cada release.
 - Acciones de terceros actualizadas a versiones `node24`: `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `actions/cache` v6.1.0.
