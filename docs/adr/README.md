@@ -9,7 +9,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0003](0003-lectura-configs-adapters.md) | `configs/` y `adapters/` se leen vía `github.action_path`; referencias internas fijadas en cada release | Aceptada | SDF-12 | Fase 1 |
 | [0004](0004-lenguaje-scripts.md) | TypeScript compilado en un único bundle | Aceptada | SDF-13 | Fase 1 |
 | [0005](0005-politicas-obligatorias.md) | Debilitar una política obligatoria **falla** | Aceptada | SDF-14 | Fase 1 |
-| [0006](0006-persistencia-dora.md) | Persistencia del DORA Event Collector | **Pendiente** | SDF-15 | **Fase 6** |
+| [0006](0006-persistencia-dora.md) | Eventos DORA en PostgreSQL, con colector y Grafana autoalojados en contenedores | Aceptada | SDF-15 | Fase 6 |
 | [0007](0007-proveedor-observabilidad.md) | Primer proveedor de observabilidad: **Grafana** | Aceptada | SDF-16 | Fase 6 |
 | [0008](0008-cloud-y-destino-pilotos.md) | AWS: ECS rolling + S3/CloudFront | Aceptada | SDF-17 | Fase 5 |
 | [0009](0009-licencias-sast.md) | Sin GHAS: SAST con SonarQube | Aceptada | SDF-18 | Fase 4 |
