@@ -14844,6 +14844,121 @@ var import_node_fs5 = require("node:fs");
 var import_node_path5 = __toESM(require("node:path"), 1);
 var import_node_util = require("node:util");
 
+// scripts/src/shared/cli.ts
+var import_node_path = __toESM(require("node:path"), 1);
+
+// scripts/src/shared/annotations.ts
+var escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+var escapeProperty = (s) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+function annotation(d) {
+  const props = [
+    d.file && `file=${escapeProperty(d.file)}`,
+    d.line && `line=${d.line}`,
+    d.col && `col=${d.col}`,
+    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n"))}`
+  ].filter(Boolean);
+  const body = d.hint ? `${d.message}
+${d.hint}` : d.message;
+  return `::${d.severity} ${props.join(",")}::${escapeData(body)}`;
+}
+function humanReadable(d) {
+  const where = d.file ? `${d.file}${d.line ? `:${d.line}${d.col ? `:${d.col}` : ""}` : ""}` : "(workflow)";
+  return [`${d.severity === "error" ? "\u2716" : "\u26A0"} ${where}  ${d.message}`, d.hint && `    ${d.hint}`].filter(Boolean).join("\n");
+}
+
+// scripts/src/shared/cli.ts
+var EXIT = { ok: 0, failed: 1, internal: 2 };
+var UsageError = class extends Error {
+};
+function resolveFrameworkRoot(option) {
+  return import_node_path.default.resolve(option ?? import_node_path.default.join(__dirname, "..", ".."));
+}
+function resolveWorkspace(option) {
+  return import_node_path.default.resolve(option ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
+}
+function runCli(engine, main2) {
+  try {
+    process.exitCode = main2();
+  } catch (err) {
+    const misused = err instanceof UsageError;
+    const title = `${misused ? "Uso incorrecto" : "Error interno"} ${engine}`;
+    console.log(`::error title=${title}::${escapeData(err instanceof Error ? err.message : String(err))}`);
+    if (!misused) console.error(err);
+    process.exitCode = EXIT.internal;
+  }
+}
+
+// scripts/src/shared/github.ts
+var import_node_fs = require("node:fs");
+function printDiagnostic(diagnostic) {
+  console.log(annotation(diagnostic));
+  console.error(humanReadable(diagnostic));
+}
+function formatOutputs(values) {
+  return Object.entries(values).map(([name, value]) => `${name}=${value}
+`).join("");
+}
+function writeOutputs(values) {
+  const file = process.env.GITHUB_OUTPUT;
+  if (!file) return false;
+  (0, import_node_fs.appendFileSync)(file, formatOutputs(values));
+  return true;
+}
+function appendSummary(markdown) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (file) (0, import_node_fs.appendFileSync)(file, markdown);
+}
+
+// scripts/src/shared/diagnostics.ts
+function errorDiagnostic(fields) {
+  return { severity: "error", path: "", pointer: "", ...fields };
+}
+
+// scripts/src/resolver/report.ts
+function reportMissingConfig(configFile) {
+  const missing = errorDiagnostic({
+    keyword: "file",
+    message: `No se encontr\xF3 el archivo de configuraci\xF3n ${configFile}.`,
+    hint: "Crea .devops/config.yml en el repositorio o indica otra ruta con el input `config-file`."
+  });
+  printDiagnostic(missing);
+  appendSummary(diagnosticsTable("\u274C Configuraci\xF3n no encontrada", [missing]));
+}
+function reportInvalidConfig(configFile, errors) {
+  for (const error of errors) console.log(annotation(error));
+  console.error(`
+La configuraci\xF3n no es v\xE1lida (${errors.length} error${errors.length === 1 ? "" : "es"}):
+`);
+  for (const error of errors) console.error(humanReadable(error));
+  appendSummary(diagnosticsTable(`\u274C ${configFile}: configuraci\xF3n inv\xE1lida`, errors));
+}
+function summarizeResolved(configFile, { config, warnings }) {
+  const lines = [
+    `### \u2705 ${configFile}: configuraci\xF3n resuelta`,
+    "",
+    "<details><summary>Configuraci\xF3n normalizada</summary>",
+    "",
+    "```json",
+    JSON.stringify(config, null, 2),
+    "```",
+    "",
+    "</details>",
+    "",
+    warnings.length ? diagnosticsTable("\u26A0\uFE0F Avisos", warnings) : ""
+  ];
+  appendSummary(lines.join("\n"));
+}
+function diagnosticsTable(title, diagnostics) {
+  const header = ["| Ubicaci\xF3n | Clave | Problema | C\xF3mo corregirlo |", "|---|---|---|---|"];
+  return [`### ${title}`, "", ...header, ...diagnostics.map(tableRow), ""].join("\n");
+}
+function tableRow({ file, line, path: path6, message, hint }) {
+  const position = line ? `:${line}` : "";
+  const place = file ? `${file}${position}` : "workflow";
+  return `| ${cell(place)} | \`${cell(path6) || "/"}\` | ${cell(message)} | ${cell(hint)} |`;
+}
+var cell = (text = "") => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
+
 // scripts/src/resolver/paths.ts
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -14916,18 +15031,11 @@ function withNote(diagnostic, note) {
 }
 
 // scripts/src/resolver/policies.ts
-var import_node_fs = require("node:fs");
-var import_node_path = __toESM(require("node:path"), 1);
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = __toESM(require("node:path"), 1);
 
 // scripts/src/resolver/yaml-source.ts
 var import_yaml = __toESM(require_dist(), 1);
-
-// scripts/src/shared/diagnostics.ts
-function errorDiagnostic(fields) {
-  return { severity: "error", path: "", pointer: "", ...fields };
-}
-
-// scripts/src/resolver/yaml-source.ts
 function parseYamlSource(text, file) {
   const lineCounter = new import_yaml.LineCounter();
   const doc = (0, import_yaml.parseDocument)(text, { lineCounter, uniqueKeys: true });
@@ -14971,16 +15079,16 @@ function parseYamlSource(text, file) {
 var PolicyFileError = class extends Error {
 };
 function loadPolicies(frameworkRoot) {
-  const dir = import_node_path.default.join(frameworkRoot, "configs", "policies");
+  const dir = import_node_path2.default.join(frameworkRoot, "configs", "policies");
   let files;
   try {
-    files = (0, import_node_fs.readdirSync)(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
+    files = (0, import_node_fs2.readdirSync)(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
   } catch {
     return [];
   }
   return files.map((f) => {
     const rel = `configs/policies/${f}`;
-    const src = parseYamlSource((0, import_node_fs.readFileSync)(import_node_path.default.join(dir, f), "utf8"), rel);
+    const src = parseYamlSource((0, import_node_fs2.readFileSync)(import_node_path2.default.join(dir, f), "utf8"), rel);
     const data = src.data;
     const fail2 = (why) => new PolicyFileError(`Pol\xEDtica inv\xE1lida en ${rel}: ${why}`);
     if (src.errors.length) throw fail2(src.errors[0].message);
@@ -15032,15 +15140,15 @@ function enforcePolicies(config, policies) {
 }
 
 // scripts/src/resolver/schema.ts
-var import_node_fs2 = require("node:fs");
-var import_node_path2 = __toESM(require("node:path"), 1);
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = __toESM(require("node:path"), 1);
 var import__ = __toESM(require__(), 1);
 var compiled = /* @__PURE__ */ new Map();
 function loadConfigSchema(frameworkRoot) {
-  const file = import_node_path2.default.join(frameworkRoot, "configs", "schemas", "config.v1.schema.json");
+  const file = import_node_path3.default.join(frameworkRoot, "configs", "schemas", "config.v1.schema.json");
   const known = compiled.get(file);
   if (known) return known;
-  const schema = JSON.parse((0, import_node_fs2.readFileSync)(file, "utf8"));
+  const schema = JSON.parse((0, import_node_fs3.readFileSync)(file, "utf8"));
   const ajv = new import__.default({ allErrors: true, strict: true, verbose: true });
   const validator = { schema, validate: ajv.compile(schema) };
   compiled.set(file, validator);
@@ -15274,8 +15382,8 @@ function unknownInput(name) {
 }
 
 // scripts/src/resolver/stages/layers.ts
-var import_node_fs3 = require("node:fs");
-var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_fs4 = require("node:fs");
+var import_node_path4 = __toESM(require("node:path"), 1);
 
 // scripts/src/resolver/merge.ts
 var LayeredConfig = class {
@@ -15352,9 +15460,9 @@ function loadProjectTypeDefaults(frameworkRoot, userConfig) {
   return typeof type === "string" ? loadDefaults(frameworkRoot, `configs/defaults/project-types/${type}.yml`) : void 0;
 }
 function loadDefaults(frameworkRoot, file) {
-  const fullPath = import_node_path3.default.join(frameworkRoot, file);
-  if (!(0, import_node_fs3.existsSync)(fullPath)) return void 0;
-  const source = parseYamlSource((0, import_node_fs3.readFileSync)(fullPath, "utf8"), file);
+  const fullPath = import_node_path4.default.join(frameworkRoot, file);
+  if (!(0, import_node_fs4.existsSync)(fullPath)) return void 0;
+  const source = parseYamlSource((0, import_node_fs4.readFileSync)(fullPath, "utf8"), file);
   const { data, errors } = source;
   if (errors.length) throw new Error(`Defaults inv\xE1lidos en ${file}: ${errors[0].message}`);
   if (data === null || data === void 0) return void 0;
@@ -15426,78 +15534,24 @@ function resolve({ frameworkRoot, configText, configFile, inputs = {} }) {
   };
 }
 
-// scripts/src/shared/annotations.ts
-var escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-var escapeProperty = (s) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
-function annotation(d) {
-  const props = [
-    d.file && `file=${escapeProperty(d.file)}`,
-    d.line && `line=${d.line}`,
-    d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n"))}`
-  ].filter(Boolean);
-  const body = d.hint ? `${d.message}
-${d.hint}` : d.message;
-  return `::${d.severity} ${props.join(",")}::${escapeData(body)}`;
-}
-function humanReadable(d) {
-  const where = d.file ? `${d.file}${d.line ? `:${d.line}${d.col ? `:${d.col}` : ""}` : ""}` : "(workflow)";
-  return [`${d.severity === "error" ? "\u2716" : "\u26A0"} ${where}  ${d.message}`, d.hint && `    ${d.hint}`].filter(Boolean).join("\n");
-}
-
-// scripts/src/shared/cli.ts
-var import_node_path4 = __toESM(require("node:path"), 1);
-var EXIT = { ok: 0, failed: 1, internal: 2 };
-var UsageError = class extends Error {
-};
-function resolveFrameworkRoot(option) {
-  return import_node_path4.default.resolve(option ?? import_node_path4.default.join(__dirname, "..", ".."));
-}
-function resolveWorkspace(option) {
-  return import_node_path4.default.resolve(option ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
-}
-function runCli(engine, main2) {
-  try {
-    process.exitCode = main2();
-  } catch (err) {
-    const misused = err instanceof UsageError;
-    const title = `${misused ? "Uso incorrecto" : "Error interno"} ${engine}`;
-    console.log(`::error title=${title}::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    if (!misused) console.error(err);
-    process.exitCode = EXIT.internal;
-  }
-}
-
-// scripts/src/shared/github.ts
-var import_node_fs4 = require("node:fs");
-function printDiagnostic(diagnostic) {
-  console.log(annotation(diagnostic));
-  console.error(humanReadable(diagnostic));
-}
-function formatOutputs(values) {
-  return Object.entries(values).map(([name, value]) => `${name}=${value}
-`).join("");
-}
-function writeOutputs(values) {
-  const file = process.env.GITHUB_OUTPUT;
-  if (!file) return false;
-  (0, import_node_fs4.appendFileSync)(file, formatOutputs(values));
-  return true;
-}
-function appendSummary(markdown) {
-  const file = process.env.GITHUB_STEP_SUMMARY;
-  if (file) (0, import_node_fs4.appendFileSync)(file, markdown);
-}
-
 // scripts/src/resolver/cli.ts
-function summaryTable(title, diagnostics) {
-  const cell = (s) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
-  const rows = diagnostics.map(
-    (d) => `| ${cell(d.file ? `${d.file}${d.line ? `:${d.line}` : ""}` : "workflow")} | \`${cell(d.path) || "/"}\` | ${cell(d.message)} | ${cell(d.hint)} |`
-  );
-  return [`### ${title}`, "", "| Ubicaci\xF3n | Clave | Problema | C\xF3mo corregirlo |", "|---|---|---|---|", ...rows, ""].join("\n");
-}
 function main() {
+  const options = readOptions();
+  const { configPath, configFile } = options;
+  if (!(0, import_node_fs5.existsSync)(configPath)) {
+    reportMissingConfig(configFile);
+    return EXIT.failed;
+  }
+  const result = resolve({ ...options, configText: (0, import_node_fs5.readFileSync)(configPath, "utf8") });
+  result.warnings.forEach(printDiagnostic);
+  if (!result.ok) {
+    reportInvalidConfig(configFile, result.errors);
+    return EXIT.failed;
+  }
+  publish({ ...result, matrix: relativeToRepository(result.matrix, options.workingDirectory) }, options);
+  return EXIT.ok;
+}
+function readOptions() {
   const { values } = (0, import_node_util.parseArgs)({
     options: {
       config: { type: "string", default: ".devops/config.yml" },
@@ -15510,61 +15564,41 @@ function main() {
     strict: true
   });
   const workspace = resolveWorkspace(values.workspace);
-  const frameworkRoot = resolveFrameworkRoot(values["framework-root"]);
   const configPath = import_node_path5.default.resolve(workspace, values.config);
-  const configFile = import_node_path5.default.relative(workspace, configPath).split(import_node_path5.default.sep).join("/");
-  const inputs = {};
-  for (const pair of values.input ?? []) {
-    const eq = pair.indexOf("=");
-    if (eq <= 0) throw new Error(`--input debe tener la forma nombre=valor; se recibi\xF3 "${pair}".`);
-    inputs[pair.slice(0, eq)] = pair.slice(eq + 1);
-  }
-  if (!(0, import_node_fs5.existsSync)(configPath)) {
-    const missing = errorDiagnostic({
-      keyword: "file",
-      message: `No se encontr\xF3 el archivo de configuraci\xF3n ${configFile}.`,
-      hint: "Crea .devops/config.yml en el repositorio o indica otra ruta con el input `config-file`."
-    });
-    printDiagnostic(missing);
-    appendSummary(summaryTable("\u274C Configuraci\xF3n no encontrada", [missing]));
-    return EXIT.failed;
-  }
-  const result = resolve({ frameworkRoot, configText: (0, import_node_fs5.readFileSync)(configPath, "utf8"), configFile, inputs });
-  for (const w of result.warnings) printDiagnostic(w);
-  if (!result.ok) {
-    for (const e of result.errors) console.log(annotation(e));
-    console.error(`
-La configuraci\xF3n no es v\xE1lida (${result.errors.length} error${result.errors.length === 1 ? "" : "es"}):
-`);
-    for (const e of result.errors) console.error(humanReadable(e));
-    appendSummary(summaryTable(`\u274C ${configFile}: configuraci\xF3n inv\xE1lida`, result.errors));
-    return EXIT.failed;
-  }
-  const base = import_node_path5.default.posix.normalize(values["working-directory"].split(import_node_path5.default.sep).join("/"));
-  if (base.startsWith("../") || import_node_path5.default.posix.isAbsolute(base)) {
-    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibi\xF3 "${values["working-directory"]}".`);
-  }
-  const matrix = result.matrix.map((u) => ({ ...u, path: import_node_path5.default.posix.join(base, u.path) }));
-  const payload = { config: result.config, matrix, sources: result.sources };
-  const written = writeOutputs({ config: JSON.stringify(result.config), matrix: JSON.stringify(matrix) });
-  if (values["output-file"]) (0, import_node_fs5.writeFileSync)(values["output-file"], JSON.stringify(payload, null, 2) + "\n");
-  appendSummary(
-    [
-      `### \u2705 ${configFile}: configuraci\xF3n resuelta`,
-      "",
-      "<details><summary>Configuraci\xF3n normalizada</summary>",
-      "",
-      "```json",
-      JSON.stringify(result.config, null, 2),
-      "```",
-      "",
-      "</details>",
-      "",
-      result.warnings.length ? summaryTable("\u26A0\uFE0F Avisos", result.warnings) : ""
-    ].join("\n")
-  );
-  if (!written && !values["output-file"]) console.log(JSON.stringify(payload, null, 2));
-  else console.error(`\u2714 ${configFile}: configuraci\xF3n v\xE1lida.`);
-  return EXIT.ok;
+  return {
+    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
+    configPath,
+    configFile: toPosix(import_node_path5.default.relative(workspace, configPath)),
+    inputs: parseInputPairs(values.input),
+    workingDirectory: values["working-directory"],
+    outputFile: values["output-file"]
+  };
 }
+function parseInputPairs(pairs) {
+  const inputs = {};
+  for (const pair of pairs) {
+    const separator = pair.indexOf("=");
+    if (separator <= 0) throw new Error(`--input debe tener la forma nombre=valor; se recibi\xF3 "${pair}".`);
+    inputs[pair.slice(0, separator)] = pair.slice(separator + 1);
+  }
+  return inputs;
+}
+function relativeToRepository(matrix, workingDirectory) {
+  const base = import_node_path5.default.posix.normalize(toPosix(workingDirectory));
+  if (base.startsWith("../") || import_node_path5.default.posix.isAbsolute(base)) {
+    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibi\xF3 "${workingDirectory}".`);
+  }
+  return matrix.map((unit) => ({ ...unit, path: import_node_path5.default.posix.join(base, unit.path) }));
+}
+function publish(project, { configFile, outputFile }) {
+  const { config, matrix, sources } = project;
+  const json = JSON.stringify({ config, matrix, sources }, null, 2);
+  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix) });
+  if (outputFile) (0, import_node_fs5.writeFileSync)(outputFile, `${json}
+`);
+  summarizeResolved(configFile, project);
+  if (inActions || outputFile) console.error(`\u2714 ${configFile}: configuraci\xF3n v\xE1lida.`);
+  else console.log(json);
+}
+var toPosix = (file) => file.split(import_node_path5.default.sep).join("/");
 runCli("del resolver", main);
