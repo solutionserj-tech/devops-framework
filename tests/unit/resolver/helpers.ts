@@ -23,10 +23,12 @@ export function expectFail(result: ResolveResult) {
   return result;
 }
 
-/** Copia configs/ a un framework temporal para probar políticas o defaults alternativos. */
+/** Framework temporal con configs/ y los workflows, para probar políticas o defaults alternativos. */
 export function tempFramework(files: Record<string, string>): string {
   const root = mkdtempSync(path.join(tmpdir(), "devops-fw-"));
-  cpSync(path.join(repoRoot, "configs"), path.join(root, "configs"), { recursive: true });
+  for (const dir of ["configs", path.join(".github", "workflows")]) {
+    cpSync(path.join(repoRoot, dir), path.join(root, dir), { recursive: true });
+  }
   for (const [rel, content] of Object.entries(files)) writeFileSync(path.join(root, rel), content);
   return root;
 }

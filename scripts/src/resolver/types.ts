@@ -2,7 +2,7 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export type JsonObject = { [key: string]: Json };
 
 /** Capas de la precedencia de §05, de menor a mayor prioridad, más las políticas. */
-export type Layer = "organization" | "project-type" | "config" | "input" | "policy";
+export type Layer = "organization" | "project-type" | "profile" | "config" | "input" | "policy";
 
 /** Origen de un valor de la configuración resuelta. */
 export interface Source {

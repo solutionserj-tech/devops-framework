@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+### Added
+
+- Perfiles `basic`, `standard`, `advanced`, `infrastructure` y `library` (`docs/profiles.md`). Aportan las capacidades iniciales de `workflows`, por encima del tipo de proyecto y por debajo de `config.yml` (SDF-32, SDF-34, SDF-38).
+- Aviso, sin fallar, cuando hay capacidades activas que esta versión del framework aún no incluye.
+
+### Changed
+
+- Los tipos de proyecto `library` e `infrastructure` usan por defecto su perfil (SDF-33). El perfil `infrastructure` no incluye CI: para ejecutarlo, añade `workflows: { ci: true }`.
+- La política `security-baseline` impide también desactivar `workflows.security`.
+
 ## [0.2.0] - 2026-12-16
 
 Los adapters de CI pasan a YAML sobre las acciones oficiales. Quien use `ci.yml` solo tiene que cambiar la versión; quien llame directamente a las acciones retiradas debe pasar a `setup-project`.

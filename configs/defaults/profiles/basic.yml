@@ -1,0 +1,4 @@
+# Perfil basic (§04): repositorios nuevos o adopción inicial.
+workflows:
+  ci: true
+  security: true

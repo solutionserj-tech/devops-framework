@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { LayeredConfig } from "../merge";
-import { getAt, isPlainObject } from "../paths";
+import { getAt, isPlainObject, splitPath } from "../paths";
 import type { Layer } from "../types";
 import { parseYamlSource, type YamlObject } from "../yaml-source";
 import type { InputValue } from "./inputs";
@@ -13,12 +13,17 @@ export interface Layers {
   files: ReadonlyMap<Layer, YamlObject>;
 }
 
-/** Orden de menor a mayor prioridad: organization < project-type < config.yml < inputs. */
+/** Orden de menor a mayor prioridad: organization < project-type < perfil < config.yml < inputs. */
 export function applyLayers(frameworkRoot: string, userConfig: YamlObject, inputs: readonly InputValue[]): Layers {
-  // Fase 2 (SDF-34): el perfil se añade entre project-type y config.
+  const organization = loadDefaults(frameworkRoot, "organization");
+  const projectType = loadDefaults(frameworkRoot, `project-types/${textAt(userConfig, "project.type")}`);
+  // El perfil se elige con la misma precedencia que cualquier otro valor.
+  const profileName = [userConfig, projectType, organization].map((source) => textAt(source, "framework.profile")).find(Boolean);
+
   const sources: Array<[Layer, YamlObject | undefined]> = [
-    ["organization", loadDefaults(frameworkRoot, "configs/defaults/organization.yml")],
-    ["project-type", loadProjectTypeDefaults(frameworkRoot, userConfig)],
+    ["organization", organization],
+    ["project-type", projectType],
+    ["profile", loadDefaults(frameworkRoot, `profiles/${profileName}`)],
     ["config", userConfig],
   ];
 
@@ -34,15 +39,14 @@ export function applyLayers(frameworkRoot: string, userConfig: YamlObject, input
   return { config, files };
 }
 
-function loadProjectTypeDefaults(frameworkRoot: string, userConfig: YamlObject): YamlObject | undefined {
-  const type = getAt(userConfig.data, ["project", "type"]);
-  return typeof type === "string"
-    ? loadDefaults(frameworkRoot, `configs/defaults/project-types/${type}.yml`)
-    : undefined;
+function textAt(source: YamlObject | undefined, key: string): string | undefined {
+  const value = getAt(source?.data, splitPath(key));
+  return typeof value === "string" ? value : undefined;
 }
 
-/** Defaults del framework: el archivo es opcional y puede estar vacío; si tiene contenido, debe ser un objeto. */
-function loadDefaults(frameworkRoot: string, file: string): YamlObject | undefined {
+/** Archivo de configs/defaults. Es opcional y puede estar vacío; si tiene contenido, debe ser un objeto. */
+function loadDefaults(frameworkRoot: string, name: string): YamlObject | undefined {
+  const file = `configs/defaults/${name}.yml`;
   const fullPath = path.join(frameworkRoot, file);
   if (!existsSync(fullPath)) return undefined;
 

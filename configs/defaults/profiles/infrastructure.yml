@@ -1,0 +1,8 @@
+# Perfil infrastructure (§04): repositorios Terraform, OpenTofu y plataforma.
+workflows:
+  infrastructure: true
+  security: true
+  iac-scan: true
+  compliance: true
+security:
+  iac: true

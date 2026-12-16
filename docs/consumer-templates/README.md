@@ -24,7 +24,7 @@ Las de `security.yml` (§6.2) y `observability.yml` (§6.3) llegan con sus workf
      name: pnpm
    ```
 
-   El resto (lint, build, tests, coverage al 80 %…) lo aportan los defaults de la organización y del tipo de proyecto. Cualquier clave se puede fijar explícitamente; el esquema está en `configs/schemas/config.v1.schema.json`.
+   El resto (lint, build, tests, coverage al 80 %…) lo aportan los defaults de la organización, del tipo de proyecto y del [perfil](../profiles.md) (`basic`, si no eliges otro). Cualquier clave se puede fijar explícitamente; el esquema está en `configs/schemas/config.v1.schema.json`.
 3. **Define los scripts** de los controles activos en `package.json`: `lint`, `build`, `test:unit` y `coverage` con los defaults; también `test:integration` en un `backend`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul; con Jest, `--coverageReporters=json-summary`).
 4. **Sube el lockfile** (`pnpm-lock.yaml`).
 5. **Acceso al framework:** el repositorio del framework es público (ADR 0002). Cualquier repositorio, de la organización o de una cuenta personal, lo puede usar sin tokens ni configuración. Solo si tu repositorio u organización restringe las acciones permitidas (*Allow select actions*), añade `solutionserj-tech/devops-framework/*`.
