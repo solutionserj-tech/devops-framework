@@ -1,12 +1,19 @@
 /** Comunicación con el runner de GitHub Actions: anotaciones, outputs y job summary. */
 import { appendFileSync } from "node:fs";
 import { annotation, humanReadable } from "./annotations";
+import { EXIT } from "./cli";
 import type { Diagnostic } from "./diagnostics";
 
 /** Emite el diagnóstico como anotación (stdout) y en formato legible (stderr). */
 export function printDiagnostic(diagnostic: Diagnostic): void {
   console.log(annotation(diagnostic));
   console.error(humanReadable(diagnostic));
+}
+
+/** Emite los errores y devuelve el código de salida correspondiente. */
+export function reportErrors(errors: readonly Diagnostic[]): number {
+  errors.forEach(printDiagnostic);
+  return EXIT.failed;
 }
 
 /** Los outputs en el formato `nombre=valor` de GITHUB_OUTPUT. */

@@ -44,6 +44,17 @@ npm run lint:actions   # actionlint, si está instalado (p. ej. winget install r
 
 Si cambias `scripts/src/`, sube también el `scripts/dist/` regenerado: el CI lo comprueba (ADR 0004).
 
+Dónde está cada cosa en `scripts/src/`:
+
+| Para cambiar… | Archivo |
+|---|---|
+| El orden de la resolución de `config.yml` | `resolver/resolve.ts`; cada etapa, en `resolver/stages/` |
+| Las capas de precedencia | `resolver/stages/layers.ts` |
+| Los mensajes de error del schema | `resolver/schema-messages.ts` |
+| Un comando de los adapters | `adapters/commands/`, registrado en `adapters/cli.ts` |
+| Qué versión o comando se ejecuta | `adapters/plan/` |
+| Anotaciones, outputs y job summary | `shared/` |
+
 En cada PR corren dos workflows:
 
 | Workflow | Qué comprueba |

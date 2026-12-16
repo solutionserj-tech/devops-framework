@@ -106,17 +106,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path5) {
-      const ctrl = callVisitor(key, node, visitor, path5);
+    function visit_(key, node, visitor, path8) {
+      const ctrl = callVisitor(key, node, visitor, path8);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path5, ctrl);
-        return visit_(key, ctrl, visitor, path5);
+        replaceNode(key, path8, ctrl);
+        return visit_(key, ctrl, visitor, path8);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path5 = Object.freeze(path5.concat(node));
+          path8 = Object.freeze(path8.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path5);
+            const ci = visit_(i, node.items[i], visitor, path8);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -127,13 +127,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path5 = Object.freeze(path5.concat(node));
-          const ck = visit_("key", node.key, visitor, path5);
+          path8 = Object.freeze(path8.concat(node));
+          const ck = visit_("key", node.key, visitor, path8);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path5);
+          const cv = visit_("value", node.value, visitor, path8);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -154,17 +154,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path5) {
-      const ctrl = await callVisitor(key, node, visitor, path5);
+    async function visitAsync_(key, node, visitor, path8) {
+      const ctrl = await callVisitor(key, node, visitor, path8);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path5, ctrl);
-        return visitAsync_(key, ctrl, visitor, path5);
+        replaceNode(key, path8, ctrl);
+        return visitAsync_(key, ctrl, visitor, path8);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path5 = Object.freeze(path5.concat(node));
+          path8 = Object.freeze(path8.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path5);
+            const ci = await visitAsync_(i, node.items[i], visitor, path8);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -175,13 +175,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path5 = Object.freeze(path5.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path5);
+          path8 = Object.freeze(path8.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path8);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path5);
+          const cv = await visitAsync_("value", node.value, visitor, path8);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -208,23 +208,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path5) {
+    function callVisitor(key, node, visitor, path8) {
       if (typeof visitor === "function")
-        return visitor(key, node, path5);
+        return visitor(key, node, path8);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path5);
+        return visitor.Map?.(key, node, path8);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path5);
+        return visitor.Seq?.(key, node, path8);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path5);
+        return visitor.Pair?.(key, node, path8);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path5);
+        return visitor.Scalar?.(key, node, path8);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path5);
+        return visitor.Alias?.(key, node, path8);
       return void 0;
     }
-    function replaceNode(key, path5, node) {
-      const parent = path5[path5.length - 1];
+    function replaceNode(key, path8, node) {
+      const parent = path8[path8.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -366,8 +366,8 @@ var require_directives = __commonJS({
         if (prefix) {
           try {
             return prefix + decodeURIComponent(suffix);
-          } catch (error2) {
-            onError(String(error2));
+          } catch (error) {
+            onError(String(error));
             return null;
           }
         }
@@ -469,9 +469,9 @@ var require_anchors = __commonJS({
             if (typeof ref === "object" && ref.anchor && (identity.isScalar(ref.node) || identity.isCollection(ref.node))) {
               ref.node.anchor = ref.anchor;
             } else {
-              const error2 = new Error("Failed to resolve repeated object (this should not happen)");
-              error2.source = source;
-              throw error2;
+              const error = new Error("Failed to resolve repeated object (this should not happen)");
+              error.source = source;
+              throw error;
             }
           }
         },
@@ -836,10 +836,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path5, value) {
+    function collectionFromPath(schema, path8, value) {
       let v = value;
-      for (let i = path5.length - 1; i >= 0; --i) {
-        const k = path5[i];
+      for (let i = path8.length - 1; i >= 0; --i) {
+        const k = path8[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -858,7 +858,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
+    var isEmptyPath = (path8) => path8 == null || typeof path8 === "object" && !!path8[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -888,11 +888,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path5, value) {
-        if (isEmptyPath(path5))
+      addIn(path8, value) {
+        if (isEmptyPath(path8))
           this.add(value);
         else {
-          const [key, ...rest] = path5;
+          const [key, ...rest] = path8;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -906,8 +906,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path5) {
-        const [key, ...rest] = path5;
+      deleteIn(path8) {
+        const [key, ...rest] = path8;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -921,8 +921,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path5, keepScalar) {
-        const [key, ...rest] = path5;
+      getIn(path8, keepScalar) {
+        const [key, ...rest] = path8;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -940,8 +940,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path5) {
-        const [key, ...rest] = path5;
+      hasIn(path8) {
+        const [key, ...rest] = path8;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -951,8 +951,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path5, value) {
-        const [key, ...rest] = path5;
+      setIn(path8, value) {
+        const [key, ...rest] = path8;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3467,9 +3467,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path5, value) {
+      addIn(path8, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path5, value);
+          this.contents.addIn(path8, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3544,14 +3544,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path5) {
-        if (Collection.isEmptyPath(path5)) {
+      deleteIn(path8) {
+        if (Collection.isEmptyPath(path8)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path8) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3566,10 +3566,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path5, keepScalar) {
-        if (Collection.isEmptyPath(path5))
+      getIn(path8, keepScalar) {
+        if (Collection.isEmptyPath(path8))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path8, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3580,10 +3580,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path5) {
-        if (Collection.isEmptyPath(path5))
+      hasIn(path8) {
+        if (Collection.isEmptyPath(path8))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path8) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3600,13 +3600,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path5, value) {
-        if (Collection.isEmptyPath(path5)) {
+      setIn(path8, value) {
+        if (Collection.isEmptyPath(path8)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path5), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path8), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path5, value);
+          this.contents.setIn(path8, value);
         }
       }
       /**
@@ -3721,12 +3721,12 @@ var require_errors = __commonJS({
         super("YAMLWarning", pos, code, message);
       }
     };
-    var prettifyError = (src, lc) => (error2) => {
-      if (error2.pos[0] === -1)
+    var prettifyError = (src, lc) => (error) => {
+      if (error.pos[0] === -1)
         return;
-      error2.linePos = error2.pos.map((pos) => lc.linePos(pos));
-      const { line, col } = error2.linePos[0];
-      error2.message += ` at line ${line}, column ${col}`;
+      error.linePos = error.pos.map((pos) => lc.linePos(pos));
+      const { line, col } = error.linePos[0];
+      error.message += ` at line ${line}, column ${col}`;
       let ci = col - 1;
       let lineStr = src.substring(lc.lineStarts[line - 1], lc.lineStarts[line]).replace(/[\n\r]+$/, "");
       if (ci >= 60 && lineStr.length > 80) {
@@ -3744,12 +3744,12 @@ var require_errors = __commonJS({
       }
       if (/[^ ]/.test(lineStr)) {
         let count = 1;
-        const end = error2.linePos[1];
+        const end = error.linePos[1];
         if (end?.line === line && end.col > col) {
           count = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
         const pointer = " ".repeat(ci) + "^".repeat(count);
-        error2.message += `:
+        error.message += `:
 
 ${lineStr}
 ${pointer}
@@ -4552,7 +4552,7 @@ var require_resolve_block_scalar = __commonJS({
       const mode = source[0];
       let indent = 0;
       let chomp = "";
-      let error2 = -1;
+      let error = -1;
       for (let i = 1; i < source.length; ++i) {
         const ch = source[i];
         if (!chomp && (ch === "-" || ch === "+"))
@@ -4561,12 +4561,12 @@ var require_resolve_block_scalar = __commonJS({
           const n = Number(ch);
           if (!indent && n)
             indent = n;
-          else if (error2 === -1)
-            error2 = offset + i;
+          else if (error === -1)
+            error = offset + i;
         }
       }
-      if (error2 !== -1)
-        onError(error2, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
+      if (error !== -1)
+        onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
       let hasSpace = false;
       let comment = "";
       let length = source.length;
@@ -4862,8 +4862,8 @@ var require_compose_scalar = __commonJS({
       try {
         const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
         scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
-      } catch (error2) {
-        const msg = error2 instanceof Error ? error2.message : String(error2);
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
         onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
         scalar = new Scalar.Scalar(value);
       }
@@ -4986,8 +4986,8 @@ var require_compose_node = __commonJS({
             node = composeCollection.composeCollection(CN, ctx, token, props, onError);
             if (anchor)
               node.anchor = anchor.source.substring(1);
-          } catch (error2) {
-            const message = error2 instanceof Error ? error2.message : String(error2);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
             onError(token, "RESOURCE_EXHAUSTION", message);
           }
           break;
@@ -5252,11 +5252,11 @@ ${cb}` : comment;
             break;
           case "error": {
             const msg = token.source ? `${token.message}: ${JSON.stringify(token.source)}` : token.message;
-            const error2 = new errors.YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg);
+            const error = new errors.YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg);
             if (this.atDirectives || !this.doc)
-              this.errors.push(error2);
+              this.errors.push(error);
             else
-              this.doc.errors.push(error2);
+              this.doc.errors.push(error);
             break;
           }
           case "doc-end": {
@@ -5567,9 +5567,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path5) => {
+    visit.itemAtPath = (cst, path8) => {
       let item = cst;
-      for (const [field, index] of path5) {
+      for (const [field, index] of path8) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5578,23 +5578,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path5) => {
-      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
-      const field = path5[path5.length - 1][0];
+    visit.parentCollection = (cst, path8) => {
+      const parent = visit.itemAtPath(cst, path8.slice(0, -1));
+      const field = path8[path8.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path5, item, visitor) {
-      let ctrl = visitor(item, path5);
+    function _visit(path8, item, visitor) {
+      let ctrl = visitor(item, path8);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path5.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path8.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5605,10 +5605,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path5);
+            ctrl = ctrl(item, path8);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path8) : ctrl;
     }
     exports2.visit = visit;
   }
@@ -6569,8 +6569,8 @@ var require_parser = __commonJS({
       peek(n) {
         return this.stack[this.stack.length - n];
       }
-      *pop(error2) {
-        const token = error2 ?? this.stack.pop();
+      *pop(error) {
+        const token = error ?? this.stack.pop();
         if (!token) {
           const message = "Tried to pop an empty stack";
           yield { type: "error", offset: this.offset, source: "", message };
@@ -7360,9 +7360,10 @@ var require_dist = __commonJS({
 });
 
 // scripts/src/adapters/cli.ts
-var import_node_child_process = require("node:child_process");
-var import_node_path4 = __toESM(require("node:path"), 1);
 var import_node_util = require("node:util");
+
+// scripts/src/shared/cli.ts
+var import_node_path = __toESM(require("node:path"), 1);
 
 // scripts/src/shared/annotations.ts
 var escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
@@ -7384,7 +7385,6 @@ function humanReadable(d) {
 }
 
 // scripts/src/shared/cli.ts
-var import_node_path = __toESM(require("node:path"), 1);
 var EXIT = { ok: 0, failed: 1, internal: 2 };
 var UsageError = class extends Error {
 };
@@ -7406,16 +7406,15 @@ function runCli(engine, main2) {
   }
 }
 
-// scripts/src/shared/diagnostics.ts
-function errorDiagnostic(fields) {
-  return { severity: "error", path: "", pointer: "", ...fields };
-}
-
 // scripts/src/shared/github.ts
 var import_node_fs = require("node:fs");
 function printDiagnostic(diagnostic) {
   console.log(annotation(diagnostic));
   console.error(humanReadable(diagnostic));
+}
+function reportErrors(errors) {
+  errors.forEach(printDiagnostic);
+  return EXIT.failed;
 }
 function formatOutputs(values) {
   return Object.entries(values).map(([name, value]) => `${name}=${value}
@@ -7432,18 +7431,44 @@ function appendSummary(markdown) {
   if (file) (0, import_node_fs.appendFileSync)(file, markdown);
 }
 
-// scripts/src/adapters/plan.ts
-var import_node_crypto = require("node:crypto");
-var import_node_fs3 = require("node:fs");
-var import_node_path3 = __toESM(require("node:path"), 1);
+// scripts/src/adapters/plan/context.ts
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = __toESM(require("node:path"), 1);
+
+// scripts/src/shared/diagnostics.ts
+function errorDiagnostic(fields) {
+  return { severity: "error", path: "", pointer: "", ...fields };
+}
+
+// scripts/src/adapters/plan/context.ts
+function unitDir(ctx) {
+  return import_node_path2.default.resolve(ctx.workspace, ctx.workingDirectory);
+}
+function display(ctx, file) {
+  return import_node_path2.default.posix.join(ctx.workingDirectory.split(import_node_path2.default.sep).join("/"), file).replace(/^\.\//, "");
+}
+function readJson(file) {
+  try {
+    const data = JSON.parse((0, import_node_fs2.readFileSync)(file, "utf8"));
+    return typeof data === "object" && data !== null ? data : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function adapterError(message, hint, configKey = "") {
+  return errorDiagnostic({ keyword: "adapter", title: "Error de adapter", path: configKey, message, hint });
+}
+
+// scripts/src/adapters/plan/coverage.ts
+var import_node_path4 = __toESM(require("node:path"), 1);
 
 // scripts/src/shared/result.ts
 var succeed = (value) => ({ ok: true, value });
 var fail = (...errors) => ({ ok: false, errors });
 
 // scripts/src/adapters/manifest.ts
-var import_node_fs2 = require("node:fs");
-var import_node_path2 = __toESM(require("node:path"), 1);
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = __toESM(require("node:path"), 1);
 var import_yaml = __toESM(require_dist(), 1);
 var TASKS = ["lint", "test:unit", "test:integration", "test:e2e", "coverage", "build"];
 var AdapterError = class extends Error {
@@ -7462,17 +7487,17 @@ var MissingAdapterError = class extends Error {
 var CATEGORY_DIR = { runtime: "runtimes", "package-manager": "package-managers" };
 var CATEGORY_LABEL = { runtime: "runtime", "package-manager": "gestor de paquetes" };
 function listAdapters(frameworkRoot, kind) {
-  const dir = import_node_path2.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind]);
-  if (!(0, import_node_fs2.existsSync)(dir)) return [];
-  return (0, import_node_fs2.readdirSync)(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && (0, import_node_fs2.existsSync)(import_node_path2.default.join(dir, e.name, "adapter.yml"))).map((e) => e.name).sort();
+  const dir = import_node_path3.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind]);
+  if (!(0, import_node_fs3.existsSync)(dir)) return [];
+  return (0, import_node_fs3.readdirSync)(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && (0, import_node_fs3.existsSync)(import_node_path3.default.join(dir, e.name, "adapter.yml"))).map((e) => e.name).sort();
 }
 function load(frameworkRoot, kind, name) {
-  const file = import_node_path2.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind], name, "adapter.yml");
-  if (!/^[a-z0-9-]+$/.test(name) || !(0, import_node_fs2.existsSync)(file)) {
+  const file = import_node_path3.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind], name, "adapter.yml");
+  if (!/^[a-z0-9-]+$/.test(name) || !(0, import_node_fs3.existsSync)(file)) {
     throw new MissingAdapterError(CATEGORY_LABEL[kind], name, listAdapters(frameworkRoot, kind));
   }
-  const data = (0, import_yaml.parse)((0, import_node_fs2.readFileSync)(file, "utf8"));
-  const rel = import_node_path2.default.relative(frameworkRoot, file).split(import_node_path2.default.sep).join("/");
+  const data = (0, import_yaml.parse)((0, import_node_fs3.readFileSync)(file, "utf8"));
+  const rel = import_node_path3.default.relative(frameworkRoot, file).split(import_node_path3.default.sep).join("/");
   const fail2 = (msg) => {
     throw new AdapterError(`${rel}: ${msg}`);
   };
@@ -7506,7 +7531,172 @@ function loadPackageManager(frameworkRoot, name) {
   return data;
 }
 
-// scripts/src/adapters/plan.ts
+// scripts/src/adapters/plan/find-adapter.ts
+function findRuntime({ config, frameworkRoot }) {
+  const language = config.runtime?.language;
+  if (!language) return fail(notConfigured("runtime.language", "runtime"));
+  return loadAdapter("runtime.language", () => loadRuntime(frameworkRoot, language));
+}
+function findPackageManager({ config, frameworkRoot }) {
+  const name = config.packageManager?.name;
+  if (!name) return fail(notConfigured("packageManager.name", "package-manager"));
+  const adapter = loadAdapter("packageManager.name", () => loadPackageManager(frameworkRoot, name));
+  const language = config.runtime?.language;
+  if (adapter.ok && language && language !== adapter.value.runtime) {
+    return fail(
+      adapterError(
+        `\`${name}\` es un gestor de paquetes de ${adapter.value.runtime} y el runtime es \`${language}\`.`,
+        "Elige un gestor de paquetes compatible con el runtime.",
+        "packageManager.name"
+      )
+    );
+  }
+  return adapter;
+}
+function loadAdapter(configKey, load2) {
+  try {
+    return succeed(load2());
+  } catch (err) {
+    if (err instanceof MissingAdapterError) return fail(missingAdapter(err, configKey));
+    throw err;
+  }
+}
+function notConfigured(configKey, input) {
+  return adapterError(
+    `La configuraci\xF3n no define \`${configKey}\`.`,
+    `A\xF1ade \`${configKey}\` a .devops/config.yml o informa el input \`${input}\` del workflow.`,
+    configKey
+  );
+}
+function missingAdapter({ category, adapterName, available }, configKey) {
+  const label = category.charAt(0).toUpperCase() + category.slice(1);
+  return adapterError(
+    `${label} \`${adapterName}\` todav\xEDa no tiene adapter en esta versi\xF3n del framework.`,
+    available.length ? `Adapters disponibles: ${available.join(", ")}. Cambia \`${configKey}\` en .devops/config.yml o en los inputs del workflow.` : void 0,
+    configKey
+  );
+}
+
+// scripts/src/adapters/plan/coverage.ts
+function checkCoverage(ctx) {
+  const adapter = findRuntime(ctx);
+  if (!adapter.ok) return adapter;
+  const spec = adapter.value.coverage;
+  if (!spec) {
+    return fail(adapterError(`El adapter de ${adapter.value.name} no sabe leer reportes de coverage.`));
+  }
+  const threshold = ctx.config.ci?.tests?.coverage?.threshold;
+  if (typeof threshold !== "number") {
+    return fail(
+      adapterError("La configuraci\xF3n no define `ci.tests.coverage.threshold`.", void 0, "ci.tests.coverage.threshold")
+    );
+  }
+  const report = display(ctx, spec.report);
+  const data = readJson(import_node_path4.default.join(unitDir(ctx), spec.report));
+  if (!data) {
+    return fail(adapterError(`No se encontr\xF3 el reporte de coverage \`${report}\` (o no es JSON v\xE1lido).`, spec.hint));
+  }
+  const pct = data.total?.[spec.metric]?.pct;
+  if (typeof pct !== "number") {
+    return fail(adapterError(`\`${report}\` no tiene \`total.${spec.metric}.pct\`.`, spec.hint));
+  }
+  return succeed({ metric: spec.metric, pct, threshold, report });
+}
+
+// scripts/src/adapters/plan/package-manager.ts
+var import_node_crypto = require("node:crypto");
+var import_node_fs4 = require("node:fs");
+var import_node_path5 = __toESM(require("node:path"), 1);
+
+// scripts/src/adapters/plan/version.ts
+function chooseVersion({ configured, detect, fallback }) {
+  if (configured) return { version: configured, versionSource: "config" };
+  return detect() ?? { version: fallback, versionSource: "default" };
+}
+function validateVersion(chosen, { name, pattern, hint, configKey }) {
+  if (pattern.test(chosen.version)) return succeed(chosen);
+  const message = `Versi\xF3n de ${name} no v\xE1lida: "${chosen.version}" (${chosen.versionSource}).`;
+  return fail(adapterError(message, hint, configKey));
+}
+
+// scripts/src/adapters/plan/package-manager.ts
+var VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]*$/;
+function planPackageManager(ctx, runnerOs = "Linux") {
+  const adapter = findPackageManager(ctx);
+  if (!adapter.ok) return adapter;
+  const pm = adapter.value;
+  const chosen = chooseVersion({
+    configured: ctx.config.packageManager?.version,
+    detect: () => readCorepackVersion(ctx, pm),
+    fallback: pm["default-version"]
+  });
+  const checked = validateVersion(chosen, {
+    name: pm.name,
+    pattern: VERSION,
+    hint: `Usa una versi\xF3n como "10" o "10.12.1".`,
+    configKey: "packageManager.version"
+  });
+  if (!checked.ok) return checked;
+  const { version } = checked.value;
+  return succeed({
+    name: pm.name,
+    ...checked.value,
+    setupCommand: pm.setup.replaceAll("{version}", version),
+    cache: planCache(pm, unitDir(ctx), `devops-${runnerOs}-${pm.name}-${version}-`)
+  });
+}
+function readCorepackVersion(ctx, pm) {
+  const manifest = pm["manifest-file"];
+  const field = readJson(import_node_path5.default.join(unitDir(ctx), manifest))?.packageManager;
+  if (typeof field !== "string") return void 0;
+  const [, name, version] = /^([^@]+)@([^+]+)/.exec(field) ?? [];
+  if (name !== pm.name || !version) return void 0;
+  return { version, versionSource: `${display(ctx, manifest)} (packageManager)` };
+}
+function planCache({ cache }, dir, prefix) {
+  if (!cache) return void 0;
+  const keyFiles = cache["key-files"].map((file) => import_node_path5.default.join(dir, file));
+  if (!keyFiles.length || !keyFiles.every((file) => (0, import_node_fs4.existsSync)(file))) return void 0;
+  const hash = (0, import_node_crypto.createHash)("sha256");
+  for (const file of keyFiles) hash.update((0, import_node_fs4.readFileSync)(file));
+  return { pathCommand: cache["path-command"], key: prefix + hash.digest("hex").slice(0, 32), restoreKey: prefix };
+}
+
+// scripts/src/adapters/plan/runtime.ts
+var import_node_fs5 = require("node:fs");
+var import_node_path6 = __toESM(require("node:path"), 1);
+var VERSION2 = /^[0-9A-Za-z][0-9A-Za-z.+*\/-]*$/;
+function planRuntime(ctx) {
+  const adapter = findRuntime(ctx);
+  if (!adapter.ok) return adapter;
+  const { name, setup } = adapter.value;
+  const chosen = chooseVersion({
+    configured: ctx.config.runtime?.version,
+    detect: () => readVersionFile(ctx, adapter.value["version-files"]),
+    fallback: adapter.value["default-version"]
+  });
+  const version = validateVersion(chosen, {
+    name,
+    pattern: VERSION2,
+    hint: `Usa una versi\xF3n como "22" o "22.11.0".`,
+    configKey: "runtime.version"
+  });
+  if (!version.ok) return version;
+  return succeed({ language: name, setup, ...version.value });
+}
+function readVersionFile(ctx, files) {
+  for (const file of files) {
+    const fullPath = import_node_path6.default.join(unitDir(ctx), file);
+    if (!(0, import_node_fs5.existsSync)(fullPath)) continue;
+    const version = (0, import_node_fs5.readFileSync)(fullPath, "utf8").split(/\r?\n/)[0].trim();
+    if (version) return { version, versionSource: display(ctx, file) };
+  }
+  return void 0;
+}
+
+// scripts/src/adapters/plan/suite.ts
+var import_node_fs6 = require("node:fs");
+var import_node_path7 = __toESM(require("node:path"), 1);
 var SUITES = {
   lint: { task: "lint", configKey: "ci.lint" },
   unit: { task: "test:unit", configKey: "ci.tests.unit" },
@@ -7515,266 +7705,180 @@ var SUITES = {
   coverage: { task: "coverage", configKey: "ci.tests.coverage" },
   build: { task: "build", configKey: "ci.build" }
 };
-var PM_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]*$/;
-var RUNTIME_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+*\/-]*$/;
-function error(message, hint, path5 = "") {
-  return errorDiagnostic({ keyword: "adapter", title: "Error de adapter", path: path5, message, hint });
-}
-function unitDir(ctx) {
-  return import_node_path3.default.resolve(ctx.workspace, ctx.workingDirectory);
-}
-function display(ctx, file) {
-  return import_node_path3.default.posix.join(ctx.workingDirectory.split(import_node_path3.default.sep).join("/"), file).replace(/^\.\//, "");
-}
-function missingAdapter(err, configKey) {
-  return error(
-    `${err.category[0].toUpperCase()}${err.category.slice(1)} \`${err.adapterName}\` todav\xEDa no tiene adapter en esta versi\xF3n del framework.`,
-    err.available.length ? `Adapters disponibles: ${err.available.join(", ")}. Cambia \`${configKey}\` en .devops/config.yml o en los inputs del workflow.` : void 0,
-    configKey
-  );
-}
-function withRuntime(ctx) {
-  const language = ctx.config.runtime?.language;
-  if (!language) {
-    return fail(
-      error(
-        "La configuraci\xF3n no define `runtime.language`.",
-        "A\xF1ade `runtime.language` a .devops/config.yml o informa el input `runtime` del workflow.",
-        "runtime.language"
-      )
-    );
-  }
-  try {
-    return succeed(loadRuntime(ctx.frameworkRoot, language));
-  } catch (err) {
-    if (err instanceof MissingAdapterError) return fail(missingAdapter(err, "runtime.language"));
-    throw err;
-  }
-}
-function withPackageManager(ctx) {
-  const name = ctx.config.packageManager?.name;
-  if (!name) {
-    return fail(
-      error(
-        "La configuraci\xF3n no define `packageManager.name`.",
-        "A\xF1ade `packageManager.name` a .devops/config.yml o informa el input `package-manager` del workflow.",
-        "packageManager.name"
-      )
-    );
-  }
-  let adapter;
-  try {
-    adapter = loadPackageManager(ctx.frameworkRoot, name);
-  } catch (err) {
-    if (err instanceof MissingAdapterError) return fail(missingAdapter(err, "packageManager.name"));
-    throw err;
-  }
-  const language = ctx.config.runtime?.language;
-  if (language && language !== adapter.runtime) {
-    return fail(
-      error(
-        `\`${name}\` es un gestor de paquetes de ${adapter.runtime} y el runtime es \`${language}\`.`,
-        "Elige un gestor de paquetes compatible con el runtime.",
-        "packageManager.name"
-      )
-    );
-  }
-  return succeed(adapter);
-}
-function planRuntime(ctx) {
-  const adapter = withRuntime(ctx);
-  if (!adapter.ok) return adapter;
-  const { name, setup } = adapter.value;
-  let version = ctx.config.runtime?.version;
-  let versionSource = "config";
-  if (!version) {
-    for (const file of adapter.value["version-files"]) {
-      const full = import_node_path3.default.join(unitDir(ctx), file);
-      if (!(0, import_node_fs3.existsSync)(full)) continue;
-      const content = (0, import_node_fs3.readFileSync)(full, "utf8").split(/\r?\n/)[0].trim();
-      if (content) {
-        version = content;
-        versionSource = display(ctx, file);
-        break;
-      }
-    }
-  }
-  if (!version) {
-    version = adapter.value["default-version"];
-    versionSource = "default";
-  }
-  if (!RUNTIME_VERSION.test(version)) {
-    return fail(
-      error(
-        `Versi\xF3n de ${name} no v\xE1lida: "${version}" (${versionSource}).`,
-        `Usa una versi\xF3n como "22" o "22.11.0".`,
-        "runtime.version"
-      )
-    );
-  }
-  return succeed({ language: name, version, versionSource, setup });
-}
-function readJson(file) {
-  try {
-    const data = JSON.parse((0, import_node_fs3.readFileSync)(file, "utf8"));
-    return typeof data === "object" && data !== null ? data : void 0;
-  } catch {
-    return void 0;
-  }
-}
-function planPackageManager(ctx, runnerOs = "Linux") {
-  const adapter = withPackageManager(ctx);
+function planInstall(ctx) {
+  const adapter = findPackageManagerForUnit(ctx);
   if (!adapter.ok) return adapter;
   const pm = adapter.value;
-  const dir = unitDir(ctx);
-  let version = ctx.config.packageManager?.version;
-  let versionSource = "config";
-  if (!version) {
-    const field = readJson(import_node_path3.default.join(dir, pm["manifest-file"]))?.packageManager;
-    const match = typeof field === "string" ? /^([^@]+)@([^+]+)/.exec(field) : null;
-    if (match && match[1] === pm.name) {
-      version = match[2];
-      versionSource = `${display(ctx, pm["manifest-file"])} (packageManager)`;
-    }
-  }
-  if (!version) {
-    version = pm["default-version"];
-    versionSource = "default";
-  }
-  if (!PM_VERSION.test(version)) {
+  const cwd = unitDir(ctx);
+  if (!(0, import_node_fs6.existsSync)(import_node_path7.default.join(cwd, pm.lockfile))) {
     return fail(
-      error(
-        `Versi\xF3n de ${pm.name} no v\xE1lida: "${version}" (${versionSource}).`,
-        `Usa una versi\xF3n como "10" o "10.12.1".`,
-        "packageManager.version"
+      adapterError(
+        `Falta \`${display(ctx, pm.lockfile)}\`: el CI instala exactamente lo que fija el lockfile.`,
+        `Ejecuta \`${pm.name} install\` en local y sube \`${pm.lockfile}\` al repositorio.`
       )
     );
   }
-  let cache;
-  const keyFiles = pm.cache?.["key-files"].map((f) => import_node_path3.default.join(dir, f)) ?? [];
-  if (pm.cache && keyFiles.length && keyFiles.every((f) => (0, import_node_fs3.existsSync)(f))) {
-    const hash = (0, import_node_crypto.createHash)("sha256");
-    for (const f of keyFiles) hash.update((0, import_node_fs3.readFileSync)(f));
-    const prefix = `devops-${runnerOs}-${pm.name}-${version}-`;
-    cache = { pathCommand: pm.cache["path-command"], key: prefix + hash.digest("hex").slice(0, 32), restoreKey: prefix };
-  }
-  return succeed({
-    name: pm.name,
-    version,
-    versionSource,
-    setupCommand: pm.setup.replaceAll("{version}", version),
-    cache
-  });
+  return succeed({ command: pm.install, cwd });
 }
-function checkUnit(ctx, pm) {
-  const dir = unitDir(ctx);
-  if (!(0, import_node_fs3.existsSync)(dir) || !(0, import_node_fs3.statSync)(dir).isDirectory()) {
-    return error(`No existe el directorio \`${ctx.workingDirectory}\` en el repositorio.`);
+function planSuite(ctx, suite) {
+  const adapter = findPackageManagerForUnit(ctx);
+  if (!adapter.ok) return adapter;
+  const pm = adapter.value;
+  const cwd = unitDir(ctx);
+  const { task, configKey } = SUITES[suite];
+  const script = pm.scripts[task];
+  if (!definesScript(import_node_path7.default.join(cwd, pm["manifest-file"]), script)) {
+    const manifest = display(ctx, pm["manifest-file"]);
+    return fail(
+      adapterError(
+        `\`${manifest}\` no define el script \`${script}\`, que el framework ejecuta para \`${configKey}\`.`,
+        `A\xF1ade el script \`${script}\` a ${manifest} o desactiva \`${configKey}\` en .devops/config.yml.`,
+        configKey
+      )
+    );
   }
-  if (!(0, import_node_fs3.existsSync)(import_node_path3.default.join(dir, pm["manifest-file"]))) {
-    return error(
+  return succeed({ command: pm["run-script"].replaceAll("{script}", script), cwd });
+}
+function definesScript(manifestFile, script) {
+  const scripts = readJson(manifestFile)?.scripts;
+  if (typeof scripts !== "object" || scripts === null) return false;
+  return typeof scripts[script] === "string";
+}
+function findPackageManagerForUnit(ctx) {
+  const adapter = findPackageManager(ctx);
+  if (!adapter.ok) return adapter;
+  const problem = findUnitProblem(ctx, adapter.value);
+  return problem ? fail(problem) : adapter;
+}
+function findUnitProblem(ctx, pm) {
+  const dir = unitDir(ctx);
+  if (!(0, import_node_fs6.existsSync)(dir) || !(0, import_node_fs6.statSync)(dir).isDirectory()) {
+    return adapterError(`No existe el directorio \`${ctx.workingDirectory}\` en el repositorio.`);
+  }
+  if (!(0, import_node_fs6.existsSync)(import_node_path7.default.join(dir, pm["manifest-file"]))) {
+    return adapterError(
       `No se encontr\xF3 \`${display(ctx, pm["manifest-file"])}\`, que necesita ${pm.name}.`,
       "Comprueba `packageManager.name` y la estructura del proyecto en .devops/config.yml."
     );
   }
   return void 0;
 }
-function planInstall(ctx) {
-  const adapter = withPackageManager(ctx);
-  if (!adapter.ok) return adapter;
-  const pm = adapter.value;
-  const problem = checkUnit(ctx, pm);
-  if (problem) return fail(problem);
-  if (!(0, import_node_fs3.existsSync)(import_node_path3.default.join(unitDir(ctx), pm.lockfile))) {
-    return fail(
-      error(
-        `Falta \`${display(ctx, pm.lockfile)}\`: el CI instala exactamente lo que fija el lockfile.`,
-        `Ejecuta \`${pm.name} install\` en local y sube \`${pm.lockfile}\` al repositorio.`
-      )
-    );
-  }
-  return succeed({ command: pm.install, cwd: unitDir(ctx) });
-}
-function planSuite(ctx, suite) {
-  const adapter = withPackageManager(ctx);
-  if (!adapter.ok) return adapter;
-  const pm = adapter.value;
-  const problem = checkUnit(ctx, pm);
-  if (problem) return fail(problem);
-  const { task, configKey } = SUITES[suite];
-  const script = pm.scripts[task];
-  const manifestPath = display(ctx, pm["manifest-file"]);
-  const scripts = readJson(import_node_path3.default.join(unitDir(ctx), pm["manifest-file"]))?.scripts;
-  if (typeof scripts !== "object" || scripts === null || typeof scripts[script] !== "string") {
-    return fail(
-      error(
-        `\`${manifestPath}\` no define el script \`${script}\`, que el framework ejecuta para \`${configKey}\`.`,
-        `A\xF1ade el script \`${script}\` a ${manifestPath} o desactiva \`${configKey}\` en .devops/config.yml.`,
-        configKey
-      )
-    );
-  }
-  return succeed({ command: pm["run-script"].replaceAll("{script}", script), cwd: unitDir(ctx) });
-}
-function checkCoverage(ctx) {
-  const adapter = withRuntime(ctx);
-  if (!adapter.ok) return adapter;
-  const spec = adapter.value.coverage;
-  if (!spec) {
-    return fail(error(`El adapter de ${adapter.value.name} no sabe leer reportes de coverage.`));
-  }
-  const threshold = ctx.config.ci?.tests?.coverage?.threshold;
-  if (typeof threshold !== "number") {
-    return fail(
-      error("La configuraci\xF3n no define `ci.tests.coverage.threshold`.", void 0, "ci.tests.coverage.threshold")
-    );
-  }
-  const report2 = display(ctx, spec.report);
-  const data = readJson(import_node_path3.default.join(unitDir(ctx), spec.report));
-  if (!data) {
-    return fail(error(`No se encontr\xF3 el reporte de coverage \`${report2}\` (o no es JSON v\xE1lido).`, spec.hint));
-  }
-  const pct = data.total?.[spec.metric]?.pct;
-  if (typeof pct !== "number") {
-    return fail(error(`\`${report2}\` no tiene \`total.${spec.metric}.pct\`.`, spec.hint));
-  }
-  return succeed({ metric: spec.metric, pct, threshold, report: report2 });
-}
 
-// scripts/src/adapters/cli.ts
-var COMMANDS = ["runtime", "package-manager", "install", "test", "build"];
-function setOutputs(values) {
-  if (!writeOutputs(values)) process.stdout.write(formatOutputs(values));
-}
-function report(errors) {
-  for (const e of errors) printDiagnostic(e);
-  return EXIT.failed;
-}
-function unwrap(planned) {
-  if (planned.ok) return planned.value;
-  report(planned.errors);
-  return void 0;
-}
-function execute(plan, what) {
-  console.log(`::group::${escapeData(`${what}: ${plan.command}`)}`);
-  const res = (0, import_node_child_process.spawnSync)(plan.command, { cwd: plan.cwd, shell: true, stdio: "inherit" });
+// scripts/src/adapters/shell.ts
+var import_node_child_process = require("node:child_process");
+function execute({ command, cwd }, what) {
+  console.log(`::group::${escapeData(`${what}: ${command}`)}`);
+  const { status, signal, error } = (0, import_node_child_process.spawnSync)(command, { cwd, shell: true, stdio: "inherit" });
   console.log("::endgroup::");
-  if (res.status === 0) return 0;
-  const how = res.error ? `no se pudo ejecutar (${res.error.message})` : `termin\xF3 con c\xF3digo ${res.status ?? res.signal}`;
-  return report([
+  if (status === 0) return EXIT.ok;
+  const reason = error ? `no se pudo ejecutar (${error.message})` : `termin\xF3 con c\xF3digo ${status ?? signal}`;
+  return reportErrors([
     errorDiagnostic({
       keyword: "command",
       title: `Fall\xF3 ${what}`,
-      message: `\`${plan.command}\` ${how}.`,
+      message: `\`${command}\` ${reason}.`,
       hint: "Revisa la salida del paso; el mismo comando se puede reproducir en local."
     })
   ]);
 }
-function capture(command, cwd) {
-  const res = (0, import_node_child_process.spawnSync)(command, { cwd, shell: true, encoding: "utf8" });
-  if (res.status !== 0) throw new Error(`\`${command}\` fall\xF3: ${res.stderr || res.error?.message || res.status}`);
-  return res.stdout.trim();
+function capture({ command, cwd }) {
+  const { status, stdout, stderr, error } = (0, import_node_child_process.spawnSync)(command, { cwd, shell: true, encoding: "utf8" });
+  if (status !== 0) throw new Error(`\`${command}\` fall\xF3: ${stderr || error?.message || status}`);
+  return stdout.trim();
 }
+
+// scripts/src/adapters/commands/install.ts
+var installDependencies = (ctx) => {
+  const plan = planInstall(ctx);
+  return plan.ok ? execute(plan.value, "install") : reportErrors(plan.errors);
+};
+
+// scripts/src/adapters/commands/command.ts
+function setOutputs(values) {
+  if (!writeOutputs(values)) process.stdout.write(formatOutputs(values));
+}
+
+// scripts/src/adapters/commands/package-manager.ts
+var setupPackageManager = (ctx) => {
+  const plan = planPackageManager(ctx, process.env.RUNNER_OS);
+  if (!plan.ok) return reportErrors(plan.errors);
+  const { name, version, versionSource, setupCommand, cache } = plan.value;
+  const cwd = unitDir(ctx);
+  console.error(`${name} ${version} (versi\xF3n tomada de: ${versionSource})`);
+  const status = execute({ command: setupCommand, cwd }, `instalar ${name}`);
+  if (status !== EXIT.ok) return status;
+  if (!cache) console.error("Sin cach\xE9: no hay lockfile todav\xEDa.");
+  setOutputs({ name, version, ...cacheOutputs(cache, cwd) });
+  return EXIT.ok;
+};
+function cacheOutputs(cache, cwd) {
+  if (!cache) return { cache: "false" };
+  return {
+    cache: "true",
+    "cache-path": capture({ command: cache.pathCommand, cwd }),
+    "cache-key": cache.key,
+    "cache-restore-key": cache.restoreKey
+  };
+}
+
+// scripts/src/adapters/commands/runtime.ts
+var setupRuntime = (ctx) => {
+  const plan = planRuntime(ctx);
+  if (!plan.ok) return reportErrors(plan.errors);
+  const { language, version, versionSource, setup } = plan.value;
+  console.error(`${language} ${version} (versi\xF3n tomada de: ${versionSource})`);
+  setOutputs({ language, version, "version-source": versionSource, setup });
+  return EXIT.ok;
+};
+
+// scripts/src/adapters/commands/suite.ts
+var runBuild = (ctx) => runSuite(ctx, "build");
+var runTests = (ctx, { suite }) => {
+  if (!isTestSuite(suite)) {
+    const valid = Object.keys(SUITES).filter((name) => name !== "build");
+    throw new UsageError(`--suite debe ser uno de: ${valid.join(", ")}.`);
+  }
+  const status = runSuite(ctx, suite);
+  return status === EXIT.ok && suite === "coverage" ? enforceCoverage(ctx) : status;
+};
+function isTestSuite(suite) {
+  return Boolean(suite) && suite in SUITES && suite !== "build";
+}
+function runSuite(ctx, suite) {
+  const plan = planSuite(ctx, suite);
+  return plan.ok ? execute(plan.value, SUITES[suite].task) : reportErrors(plan.errors);
+}
+function enforceCoverage(ctx) {
+  const coverage = checkCoverage(ctx);
+  if (!coverage.ok) return reportErrors(coverage.errors);
+  const { metric, pct, threshold, report } = coverage.value;
+  const passed = pct >= threshold;
+  const line = `Coverage (${metric}): ${pct} % \xB7 umbral ${threshold} %`;
+  appendSummary(`### ${passed ? "\u2705" : "\u274C"} ${line}
+`);
+  if (passed) {
+    console.error(`\u2714 ${line}`);
+    return EXIT.ok;
+  }
+  return reportErrors([
+    errorDiagnostic({
+      path: "ci.tests.coverage.threshold",
+      keyword: "coverage",
+      title: "Coverage por debajo del umbral",
+      message: `${line}.`,
+      hint: `A\xF1ade pruebas o ajusta \`ci.tests.coverage.threshold\` en .devops/config.yml. Reporte: ${report}.`
+    })
+  ]);
+}
+
+// scripts/src/adapters/cli.ts
+var COMMANDS = /* @__PURE__ */ new Map([
+  ["runtime", setupRuntime],
+  ["package-manager", setupPackageManager],
+  ["install", installDependencies],
+  ["test", runTests],
+  ["build", runBuild]
+]);
 function main() {
   const { values, positionals } = (0, import_node_util.parseArgs)({
     allowPositionals: true,
@@ -7785,87 +7889,29 @@ function main() {
       "framework-root": { type: "string" }
     }
   });
-  const command = positionals[0];
-  if (positionals.length !== 1 || !COMMANDS.includes(command)) {
-    throw new UsageError(`Uso: adapters.cjs <${COMMANDS.join("|")}> [opciones]`);
+  const command = findCommand(positionals);
+  const context = {
+    config: readResolvedConfig(),
+    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
+    workspace: resolveWorkspace(values.workspace),
+    workingDirectory: values["working-directory"]
+  };
+  return command(context, { suite: values.suite });
+}
+function findCommand(positionals) {
+  const command = positionals.length === 1 ? COMMANDS.get(positionals[0]) : void 0;
+  if (!command) throw new UsageError(`Uso: adapters.cjs <${[...COMMANDS.keys()].join("|")}> [opciones]`);
+  return command;
+}
+function readResolvedConfig() {
+  const json = process.env.DEVOPS_CONFIG;
+  if (!json) {
+    throw new UsageError("Falta la variable DEVOPS_CONFIG con la configuraci\xF3n resuelta (output `config` de validate-config).");
   }
-  const rawConfig = process.env.DEVOPS_CONFIG;
-  if (!rawConfig) throw new UsageError("Falta la variable DEVOPS_CONFIG con la configuraci\xF3n resuelta (output `config` de validate-config).");
-  let config;
   try {
-    config = JSON.parse(rawConfig);
+    return JSON.parse(json);
   } catch {
     throw new UsageError("DEVOPS_CONFIG no es JSON v\xE1lido: pasa el output `config` de validate-config sin modificar.");
   }
-  const ctx = {
-    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
-    workspace: resolveWorkspace(values.workspace),
-    workingDirectory: values["working-directory"],
-    config
-  };
-  switch (command) {
-    case "runtime": {
-      const plan = unwrap(planRuntime(ctx));
-      if (!plan) return 1;
-      console.error(`${plan.language} ${plan.version} (versi\xF3n tomada de: ${plan.versionSource})`);
-      setOutputs({ language: plan.language, version: plan.version, "version-source": plan.versionSource, setup: plan.setup });
-      return 0;
-    }
-    case "package-manager": {
-      const plan = unwrap(planPackageManager(ctx, process.env.RUNNER_OS ?? "Linux"));
-      if (!plan) return 1;
-      console.error(`${plan.name} ${plan.version} (versi\xF3n tomada de: ${plan.versionSource})`);
-      const cwd = import_node_path4.default.resolve(ctx.workspace, ctx.workingDirectory);
-      const status = execute({ command: plan.setupCommand, cwd }, `instalar ${plan.name}`);
-      if (status !== 0) return status;
-      const outputs = { name: plan.name, version: plan.version, cache: "false" };
-      if (plan.cache) {
-        Object.assign(outputs, {
-          cache: "true",
-          "cache-path": capture(plan.cache.pathCommand, cwd),
-          "cache-key": plan.cache.key,
-          "cache-restore-key": plan.cache.restoreKey
-        });
-      } else {
-        console.error("Sin cach\xE9: no hay lockfile todav\xEDa.");
-      }
-      setOutputs(outputs);
-      return 0;
-    }
-    case "install": {
-      const plan = unwrap(planInstall(ctx));
-      return plan ? execute(plan, "install") : 1;
-    }
-    case "test":
-    case "build": {
-      const suite = command === "build" ? "build" : values.suite;
-      if (!suite || !(suite in SUITES) || command === "test" && suite === "build") {
-        throw new UsageError(`--suite debe ser uno de: ${Object.keys(SUITES).filter((s) => s !== "build").join(", ")}.`);
-      }
-      const plan = unwrap(planSuite(ctx, suite));
-      if (!plan) return 1;
-      const status = execute(plan, SUITES[suite].task);
-      if (status !== 0 || suite !== "coverage") return status;
-      const result = unwrap(checkCoverage(ctx));
-      if (!result) return 1;
-      const line = `Coverage (${result.metric}): ${result.pct} % \xB7 umbral ${result.threshold} %`;
-      appendSummary(`### ${result.pct >= result.threshold ? "\u2705" : "\u274C"} ${line}
-`);
-      if (result.pct >= result.threshold) {
-        console.error(`\u2714 ${line}`);
-        return 0;
-      }
-      return report([
-        errorDiagnostic({
-          path: "ci.tests.coverage.threshold",
-          keyword: "coverage",
-          title: "Coverage por debajo del umbral",
-          message: `${line}.`,
-          hint: `A\xF1ade pruebas o ajusta \`ci.tests.coverage.threshold\` en .devops/config.yml. Reporte: ${result.report}.`
-        })
-      ]);
-    }
-  }
-  return 2;
 }
 runCli("de adapters", main);
