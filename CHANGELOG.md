@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+Los adapters de CI pasan a YAML sobre las acciones oficiales. Quien use `ci.yml` solo tiene que cambiar la versión; quien llame directamente a las acciones retiradas debe pasar a `setup-project`.
+
 ### Added
 
 - Composite Actions `setup-project` (runtime, gestor de paquetes y dependencias) y `check-coverage`, en YAML sobre las acciones oficiales (ADR 0011).

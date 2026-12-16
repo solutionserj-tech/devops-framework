@@ -33,4 +33,4 @@ Si algo no cuadra, el job `resolve` falla con el archivo, la línea y cómo corr
 
 ## Versión
 
-Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x` (Fase 1), ese tag todavía no existe: los pilotos usan la versión exacta (por ejemplo `@v0.1.0`).
+Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x` (Fase 1), ese tag todavía no existe: los pilotos usan la versión exacta (por ejemplo `@v0.2.0`).
