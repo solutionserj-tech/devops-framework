@@ -1,7 +1,7 @@
 {
   "name": "devops-framework",
   "private": true,
-  "description": "Resolver y motores del DevOps Framework (ADR 0004). El bundle de scripts/dist se versiona y no requiere npm install en los runners.",
+  "description": "Resolver del DevOps Framework (ADR 0004). El bundle de scripts/dist se versiona y no requiere npm install en los runners.",
   "type": "module",
   "engines": {
     "node": ">=20"

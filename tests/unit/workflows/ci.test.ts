@@ -13,16 +13,18 @@ const ci = parse(ciText);
 const call = ci.on.workflow_call;
 const contract = readFileSync(path.join(repoRoot, "docs", "contracts", "ci.md"), "utf8");
 
+/** Cada control: su flag en la configuración y el script del proyecto que ejecuta. */
 const CONTROL_JOBS = {
-  lint: { flag: "ci.lint", suite: "lint" },
-  build: { flag: "ci.build", suite: null },
-  "test-unit": { flag: "ci.tests.unit", suite: "unit" },
-  "test-integration": { flag: "ci.tests.integration", suite: "integration" },
-  "test-e2e": { flag: "ci.tests.e2e", suite: "e2e" },
-  coverage: { flag: "ci.tests.coverage", suite: "coverage" },
+  lint: { flag: "ci.lint", script: "lint" },
+  build: { flag: "ci.build", script: "build" },
+  "test-unit": { flag: "ci.tests.unit", script: "test:unit" },
+  "test-integration": { flag: "ci.tests.integration", script: "test:integration" },
+  "test-e2e": { flag: "ci.tests.e2e", script: "test:e2e" },
+  coverage: { flag: "ci.tests.coverage", script: "coverage" },
 } as const;
 
-const PREPARE = ["actions/checkout@", "/setup-runtime@", "/setup-package-manager@", "/install-dependencies@"];
+const UNIT_PATH = "${{ matrix.unit.path }}";
+const action = (name: string) => `solutionserj-tech/devops-framework/.github/actions/${name}@${frameworkRef}`;
 
 describe("ci.yml", () => {
   it("es solo un workflow reutilizable", () => {
@@ -58,7 +60,7 @@ describe("ci.yml", () => {
     expect(Object.keys(ci.jobs).sort()).toEqual(["resolve", ...Object.keys(CONTROL_JOBS)].sort());
   });
 
-  describe.each(Object.entries(CONTROL_JOBS))("%s", (name, { flag, suite }) => {
+  describe.each(Object.entries(CONTROL_JOBS))("%s", (name, { flag, script }) => {
     const job = ci.jobs[name];
 
     it("depende de resolve y se activa con su flag", () => {
@@ -77,24 +79,34 @@ describe("ci.yml", () => {
       expect(job["timeout-minutes"]).toBeGreaterThan(0);
     });
 
-    it("prepara el entorno y ejecuta su control en la unidad", () => {
-      const uses: string[] = job.steps.map((s: { uses: string }) => s.uses);
-      PREPARE.forEach((p, i) => expect(uses[i]).toContain(p));
-      const last = job.steps.at(-1);
-      expect(last.uses.endsWith(`/${suite ? "execute-tests" : "execute-build"}@${frameworkRef}`)).toBe(true);
-      if (suite) expect(last.with.suite).toBe(suite);
-      for (const step of job.steps.slice(1)) {
-        expect(step.with.config).toBe("${{ needs.resolve.outputs.config }}");
-        expect(step.with["working-directory"]).toBe("${{ matrix.unit.path }}");
-      }
+    it("prepara el proyecto y ejecuta su script en la unidad", () => {
+      const [checkout, setup, run] = job.steps;
+      expect(checkout.uses).toContain("actions/checkout@");
+      expect(setup).toEqual({
+        id: "project",
+        uses: action("setup-project"),
+        with: { config: "${{ needs.resolve.outputs.config }}", "working-directory": UNIT_PATH },
+      });
+      expect(run).toEqual({ run: `\${{ steps.project.outputs.run }} ${script}`, "working-directory": UNIT_PATH });
     });
 
-    it(suite && name.startsWith("test-") ? "required: false no bloquea" : "siempre bloquea", () => {
+    it(name.startsWith("test-") ? "required: false no bloquea" : "siempre bloquea", () => {
       if (name.startsWith("test-")) {
         expect(job["continue-on-error"]).toBe(`\${{ !fromJSON(needs.resolve.outputs.config).${flag}.required }}`);
       } else {
         expect(job["continue-on-error"]).toBeUndefined();
       }
+    });
+  });
+
+  it("solo coverage tiene un paso más: aplicar el umbral", () => {
+    for (const name of Object.keys(CONTROL_JOBS)) expect(ci.jobs[name].steps).toHaveLength(name === "coverage" ? 4 : 3);
+    expect(ci.jobs.coverage.steps[3]).toEqual({
+      uses: action("check-coverage"),
+      with: {
+        threshold: "${{ fromJSON(needs.resolve.outputs.config).ci.tests.coverage.threshold }}",
+        "working-directory": UNIT_PATH,
+      },
     });
   });
 

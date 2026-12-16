@@ -63,7 +63,7 @@ Con `workflows.ci: false` solo corre `resolve`, que deja un aviso. Los demás jo
 
 ## Requisitos del proyecto
 
-Con el adapter `pnpm`, el `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml`). Detalles en `adapters/README.md`.
+Combinaciones disponibles: Node.js con pnpm. El `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml`). Las versiones se eligen como indica [`setup-project`](../../.github/actions/setup-project/README.md).
 
 ## Concurrencia
 

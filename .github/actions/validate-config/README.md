@@ -1,6 +1,6 @@
 # `validate-config`
 
-Hace checkout del repositorio caller, valida y resuelve `.devops/config.yml` y expone la configuración normalizada. Es el punto de entrada a `configs/` y `adapters/` (ADR 0003).
+Hace checkout del repositorio caller, valida y resuelve `.devops/config.yml` y expone la configuración normalizada. Es el punto de entrada a `configs/` (ADR 0003).
 
 - **Fase:** 1 · Core
 - **Jira:** SDF-24

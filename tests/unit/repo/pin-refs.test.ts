@@ -22,7 +22,7 @@ jobs:
 `;
 const action = (ref: string) => `runs:
   steps:
-    - uses: ${FRAMEWORK}/.github/actions/setup-runtime@${ref}
+    - uses: ${FRAMEWORK}/.github/actions/setup-project@${ref}
 `;
 
 let root: string;

@@ -14855,7 +14855,7 @@ function annotation(d) {
     d.file && `file=${escapeProperty(d.file)}`,
     d.line && `line=${d.line}`,
     d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n"))}`
+    `title=${escapeProperty(d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n")}`
   ].filter(Boolean);
   const body = d.hint ? `${d.message}
 ${d.hint}` : d.message;
@@ -14868,8 +14868,6 @@ function humanReadable(d) {
 
 // scripts/src/shared/cli.ts
 var EXIT = { ok: 0, failed: 1, internal: 2 };
-var UsageError = class extends Error {
-};
 function resolveFrameworkRoot(option) {
   return import_node_path.default.resolve(option ?? import_node_path.default.join(__dirname, "..", ".."));
 }
@@ -14880,10 +14878,8 @@ function runCli(engine, main2) {
   try {
     process.exitCode = main2();
   } catch (err) {
-    const misused = err instanceof UsageError;
-    const title = `${misused ? "Uso incorrecto" : "Error interno"} ${engine}`;
-    console.log(`::error title=${title}::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    if (!misused) console.error(err);
+    console.log(`::error title=Error interno ${engine}::${escapeData(err instanceof Error ? err.message : String(err))}`);
+    console.error(err);
     process.exitCode = EXIT.internal;
   }
 }
@@ -14894,14 +14890,11 @@ function printDiagnostic(diagnostic) {
   console.log(annotation(diagnostic));
   console.error(humanReadable(diagnostic));
 }
-function formatOutputs(values) {
-  return Object.entries(values).map(([name, value]) => `${name}=${value}
-`).join("");
-}
 function writeOutputs(values) {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) return false;
-  (0, import_node_fs.appendFileSync)(file, formatOutputs(values));
+  for (const [name, value] of Object.entries(values)) (0, import_node_fs.appendFileSync)(file, `${name}=${value}
+`);
   return true;
 }
 function appendSummary(markdown) {
