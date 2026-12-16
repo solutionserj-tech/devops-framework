@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION.md) (épica Jira SDF-1). Cada ADR registra el contexto, la decisión y sus consecuencias, y referencia la sección de la *Propuesta técnica refinada v1.1* que la origina.
+Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION.md) (épica Jira SDF-1) y las que surgen después. Cada ADR registra el contexto, la decisión y sus consecuencias, y referencia la sección de la *Propuesta técnica refinada v1.1* que la origina.
 
 | ADR | Decisión | Estado | Jira | Bloquea |
 |-----|----------|--------|------|---------|
@@ -14,6 +14,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0008](0008-cloud-y-destino-pilotos.md) | AWS: ECS rolling + S3/CloudFront | Aceptada | SDF-17 | Fase 5 |
 | [0009](0009-licencias-sast.md) | Sin GHAS: SAST con SonarQube | Aceptada | SDF-18 | Fase 4 |
 | [0010](0010-propiedad-lint-coverage.md) | CI aplica lint/coverage; Code Quality añade Sonar | Aceptada | SDF-19 | Fase 4 |
+| [0011](0011-adapters-en-yaml.md) | Adapters de CI en YAML (`setup-project`), sin motor propio | Aceptada | — | — |
 
 ## Formato
 

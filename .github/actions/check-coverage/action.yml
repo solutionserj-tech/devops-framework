@@ -1,0 +1,23 @@
+name: check-coverage
+description: >-
+  Falla si la cobertura de líneas queda por debajo de ci.tests.coverage.threshold (ADR 0010).
+
+inputs:
+  threshold:
+    description: Porcentaje mínimo de líneas cubiertas.
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Comprobar el umbral de coverage
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        THRESHOLD: ${{ inputs.threshold }}
+      run: node "$ACTION_PATH/check-coverage.mjs"

@@ -1,0 +1,68 @@
+name: setup-project
+description: >-
+  Prepara un proyecto para ejecutar sus controles: instala el runtime, el gestor
+  de paquetes y las dependencias, con caché. §08.1 · ADR 0011.
+
+inputs:
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  working-directory:
+    description: Unidad a procesar, relativa a la raíz del repositorio (la `path` de la matrix).
+    required: false
+    default: "."
+
+outputs:
+  run:
+    description: Comando que ejecuta un script del proyecto, p. ej. `pnpm run`.
+    value: ${{ steps.plan.outputs.run }}
+
+# Para añadir otro runtime o gestor: acéptalo en `plan` y añade sus pasos con un `if:`.
+# Los `uses:` no admiten expresiones (plan §2, limitación técnica).
+runs:
+  using: composite
+  steps:
+    - name: Comprobar el proyecto y elegir versiones
+      id: plan
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        STACK: ${{ fromJSON(inputs.config).runtime.language }}/${{ fromJSON(inputs.config).packageManager.name }}
+        CONFIG_NODE: ${{ fromJSON(inputs.config).runtime.version }}
+        CONFIG_PNPM: ${{ fromJSON(inputs.config).packageManager.version }}
+      run: |
+        set -euo pipefail
+        fail() { echo "::error title=setup-project::$1"; exit 1; }
+
+        [ "$STACK" = "node/pnpm" ] ||
+          fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm. Revisa runtime.language y packageManager.name en .devops/config.yml."
+        [ -f package.json ] || fail "No se encontró package.json en $PWD."
+        [ -f pnpm-lock.yaml ] || fail "Falta pnpm-lock.yaml en $PWD. Ejecuta pnpm install en local y sube el archivo al repositorio."
+
+        # Prioridad: configuración > archivos del proyecto > versión por defecto.
+        project_node="$(cat .nvmrc .node-version 2>/dev/null | grep -m1 '[^[:space:]]' | tr -d '[:space:]' || true)"
+        project_pnpm="$(node -p "/^pnpm@([^+]+)/.exec(require('./package.json').packageManager)?.[1] ?? ''")"
+        {
+          echo "node=${CONFIG_NODE:-${project_node:-22}}"
+          echo "pnpm=${CONFIG_PNPM:-${project_pnpm:-10}}"
+          echo "run=pnpm run"
+        } >> "$GITHUB_OUTPUT"
+
+    # Antes que Node: setup-node necesita pnpm para localizar su caché.
+    - name: pnpm ${{ steps.plan.outputs.pnpm }}
+      shell: bash
+      env:
+        VERSION: ${{ steps.plan.outputs.pnpm }}
+      run: npm install --global "pnpm@$VERSION"
+
+    - name: Node.js ${{ steps.plan.outputs.node }}
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.plan.outputs.node }}
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+
+    - name: Instalar dependencias
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: pnpm install --frozen-lockfile

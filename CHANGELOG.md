@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+### Added
+
+- Composite Actions `setup-project` (runtime, gestor de paquetes y dependencias) y `check-coverage`, en YAML sobre las acciones oficiales (ADR 0011). `ci.yml` todavía no las usa.
+
 ### Changed
 
 - `scripts/src` reorganizado en módulos con una sola responsabilidad: etapas del resolver, un archivo por comando de los adapters y código común en `shared/`. Sin cambios de comportamiento.
