@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+Perfiles y estrategias de ramas. `framework.profile`, que hasta ahora se aceptaba sin efecto, pasa a decidir qué capacidades están activas: revisa el tuyo si lo tenías configurado.
+
 ### Added
 
 - Perfiles `basic`, `standard`, `advanced`, `infrastructure` y `library` (`docs/profiles.md`). Aportan las capacidades iniciales de `workflows`, por encima del tipo de proyecto y por debajo de `config.yml` (SDF-32, SDF-34, SDF-38).
