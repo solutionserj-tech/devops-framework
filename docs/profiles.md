@@ -40,7 +40,7 @@ Las políticas obligatorias prevalecen sobre todo lo anterior: ningún repositor
 
 ## Versionado
 
-Los perfiles se versionan con el framework: un repositorio fijado a `@v0.2.0` conserva los perfiles de esa versión hasta que la cambie. Cada cambio en un perfil se anota aquí y en el [changelog](../CHANGELOG.md). A partir de `v1.0.0`:
+Los perfiles se versionan con el framework: un repositorio fijado a `@v0.3.0` conserva los perfiles de esa versión hasta que la cambie. Cada cambio en un perfil se anota aquí y en el [changelog](../CHANGELOG.md). A partir de `v1.0.0`:
 
 | Cambio en un perfil existente | Versión |
 |---|---|
@@ -54,4 +54,4 @@ Mientras el framework esté en `0.x`, una versión menor puede incluir cualquier
 
 | Versión | Cambio |
 |---|---|
-| Próxima | Primera versión de los cinco perfiles. Hasta `v0.2.0`, `framework.profile` se validaba pero no tenía efecto. |
+| `v0.3.0` | Primera versión de los cinco perfiles. Hasta `v0.2.0`, `framework.profile` se validaba pero no tenía efecto. |

@@ -31,4 +31,4 @@ Si algo no cuadra, el job `resolve` falla e indica el archivo, la línea y cómo
 
 ## Versión
 
-Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x`, ese tag todavía no existe: sustitúyelo por la versión exacta (por ejemplo `@v0.2.0`).
+Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x`, ese tag todavía no existe: sustitúyelo por la versión exacta (por ejemplo `@v0.3.0`).
