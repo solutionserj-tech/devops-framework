@@ -21,6 +21,26 @@ describe("check-coverage", () => {
     expect(run.summary).toContain("❌");
   });
 
+  describe("reporte de coverage.py", () => {
+    const python = (covered_lines: number, num_statements: number) => ({
+      "coverage/coverage.json": JSON.stringify({ totals: { covered_lines, num_statements, percent_covered: 10 } }),
+    });
+
+    it("calcula el porcentaje de líneas, no el combinado con ramas", () => {
+      expect(check(python(17, 20)).stdout).toContain("Coverage de líneas: 85 %");
+    });
+
+    it("no redondea hacia arriba hasta el umbral", () => {
+      const run = check(python(79_996, 100_000));
+      expect(run.status).toBe(1);
+      expect(run.stdout).toContain("79.99 %25");
+    });
+
+    it("falla si no hay código medido", () => {
+      expect(check(python(0, 0)).stdout).toContain("No se encontró la cobertura");
+    });
+  });
+
   it.each([
     ["no hay reporte", { [REPORT]: null }],
     ["no es JSON", { [REPORT]: "{" }],

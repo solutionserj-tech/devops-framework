@@ -23,4 +23,9 @@ Falla si la cobertura de líneas queda por debajo del umbral y deja el resultado
 
 ## Reporte
 
-Lee `total.lines.pct` de `coverage/coverage-summary.json`, el formato json-summary de Istanbul. En Jest: `--coverageReporters=json-summary`. En Vitest: `coverage.reporter` incluye `"json-summary"`.
+Usa el primero que encuentre:
+
+| Archivo | Formato | Cómo generarlo |
+|---|---|---|
+| `coverage/coverage-summary.json` | json-summary de Istanbul | Jest: `--coverageReporters=json-summary`. Vitest: `coverage.reporter` incluye `"json-summary"`. |
+| `coverage/coverage.json` | JSON de coverage.py | `pytest --cov --cov-report=json:coverage/coverage.json`. En `ci.yml` lo genera el propio framework. |

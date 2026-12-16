@@ -14,7 +14,7 @@ inputs:
 
 outputs:
   run:
-    description: Comando que ejecuta un script del proyecto, p. ej. `pnpm run`.
+    description: Comando que ejecuta un control del proyecto al añadirle su nombre, p. ej. `pnpm run`.
     value: ${{ steps.plan.outputs.run }}
 
 # Para añadir otro runtime o gestor: acéptalo en `plan` y añade sus pasos con un `if:`.
@@ -28,30 +28,55 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         STACK: ${{ fromJSON(inputs.config).runtime.language }}/${{ fromJSON(inputs.config).packageManager.name }}
-        CONFIG_NODE: ${{ fromJSON(inputs.config).runtime.version }}
+        CONFIG_RUNTIME: ${{ fromJSON(inputs.config).runtime.version }}
         CONFIG_MANAGER: ${{ fromJSON(inputs.config).packageManager.version }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
         fail() { echo "::error title=setup-project::$1"; exit 1; }
+        require() { [ -f "$1" ] || fail "Falta $1 en $PWD. $2"; }
+        # Primera línea con contenido de los archivos que existan, p. ej. .nvmrc.
+        version_in() { cat "$@" 2>/dev/null | grep -m1 '^[[:space:]]*[^#[:space:]]' | tr -d '[:space:]' || true; }
 
-        manager="${STACK#*/}"
+        runtime="${STACK%%/*}" manager="${STACK#*/}" lockfile="" project_manager=""
+        # default_*: versión si no la fijan la configuración ni el proyecto. Vacía: la elige la herramienta.
         case "$STACK" in
-          node/pnpm) lockfile=pnpm-lock.yaml default_manager=10 ;;
-          node/npm) lockfile=package-lock.json default_manager="" ;; # la incluida en Node
-          *) fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm, node/npm. Revisa runtime.language y packageManager.name en .devops/config.yml." ;;
+          node/pnpm) lockfile=pnpm-lock.yaml default_runtime=22 default_manager=10 ;;
+          node/npm) lockfile=package-lock.json default_runtime=22 default_manager="" ;;
+          python/pip) default_runtime=3.13 default_manager="" ;;
+          python/uv) lockfile=uv.lock default_runtime="" default_manager="" ;;
+          *) fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm, node/npm, python/pip, python/uv. Revisa runtime.language y packageManager.name en .devops/config.yml." ;;
         esac
-        [ -f package.json ] || fail "No se encontró package.json en $PWD."
-        [ -f "$lockfile" ] || fail "Falta $lockfile en $PWD. Ejecuta $manager install en local y sube el archivo al repositorio."
+
+        case "$runtime" in
+          node)
+            require package.json "Es obligatorio en un proyecto Node.js."
+            require "$lockfile" "Ejecuta $manager install en local y sube el archivo al repositorio."
+            project_runtime="$(version_in .nvmrc .node-version)"
+            project_manager="$(MANAGER="$manager" node -p "const [name, version] = (require('./package.json').packageManager ?? '').split(/[@+]/); name === process.env.MANAGER && version || ''")"
+            run="$manager run"
+            ;;
+          python)
+            if [ "$manager" = uv ]; then
+              require pyproject.toml "Es obligatorio en un proyecto con uv."
+              require uv.lock "Ejecuta uv lock en local y sube el archivo al repositorio."
+            else
+              [ -f requirements.txt ] || [ -f requirements-dev.txt ] ||
+                fail "Falta requirements.txt o requirements-dev.txt en $PWD. Declara ahí las dependencias del proyecto."
+            fi
+            project_runtime="$(version_in .python-version)"
+            run="bash '$ACTION_PATH/python.sh' $manager"
+            ;;
+        esac
 
         # Prioridad: configuración > archivos del proyecto > versión por defecto.
-        project_node="$(cat .nvmrc .node-version 2>/dev/null | grep -m1 '[^[:space:]]' | tr -d '[:space:]' || true)"
-        project_manager="$(MANAGER="$manager" node -p "const [name, version] = (require('./package.json').packageManager ?? '').split(/[@+]/); name === process.env.MANAGER && version || ''")"
         {
-          echo "node=${CONFIG_NODE:-${project_node:-22}}"
+          echo "runtime=$runtime"
+          echo "runtime-version=${CONFIG_RUNTIME:-${project_runtime:-$default_runtime}}"
           echo "manager=$manager"
           echo "manager-version=${CONFIG_MANAGER:-${project_manager:-$default_manager}}"
           echo "lockfile=$lockfile"
-          echo "run=$manager run"
+          echo "run=$run"
         } >> "$GITHUB_OUTPUT"
 
     # Antes que Node: setup-node necesita pnpm para localizar su caché.
@@ -62,10 +87,11 @@ runs:
         VERSION: ${{ steps.plan.outputs.manager-version }}
       run: npm install --global "pnpm@$VERSION"
 
-    - name: Node.js ${{ steps.plan.outputs.node }}
+    - name: Node.js ${{ steps.plan.outputs.runtime-version }}
+      if: steps.plan.outputs.runtime == 'node'
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: ${{ steps.plan.outputs.node }}
+        node-version: ${{ steps.plan.outputs.runtime-version }}
         cache: ${{ steps.plan.outputs.manager }}
         cache-dependency-path: ${{ inputs.working-directory }}/${{ steps.plan.outputs.lockfile }}
 
@@ -88,3 +114,39 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: npm ci
+
+    - name: Python ${{ steps.plan.outputs.runtime-version }}
+      if: steps.plan.outputs.manager == 'pip'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ steps.plan.outputs.runtime-version }}
+        pip-version: ${{ steps.plan.outputs.manager-version }}
+        cache: pip
+        cache-dependency-path: ${{ inputs.working-directory }}/requirements*.txt
+
+    - name: Instalar dependencias (pip)
+      if: steps.plan.outputs.manager == 'pip'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        files=()
+        for file in requirements.txt requirements-dev.txt; do
+          if [ -f "$file" ]; then files+=(-r "$file"); fi
+        done
+        python -m pip install "${files[@]}"
+
+    # uv instala también Python. Sin versiones, usa required-version y requires-python de pyproject.toml.
+    - name: uv ${{ steps.plan.outputs.manager-version }}
+      if: steps.plan.outputs.manager == 'uv'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: ${{ steps.plan.outputs.manager-version }}
+        python-version: ${{ steps.plan.outputs.runtime-version }}
+        working-directory: ${{ inputs.working-directory }}
+        cache-dependency-glob: uv.lock
+
+    - name: Instalar dependencias (uv)
+      if: steps.plan.outputs.manager == 'uv'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: uv sync --locked

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fixture-python"
+version = "0.0.0"
+requires-python = ">=3.12"
+
+[tool.coverage.run]
+source = ["fixture_python"]
+
+[dependency-groups]
+dev = ["pytest", "pytest-cov", "ruff"]
+
+[tool.uv]
+required-version = "==0.13.16"

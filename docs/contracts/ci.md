@@ -63,7 +63,10 @@ Con `workflows.ci: false`, o con un [perfil](../profiles.md) sin CI, solo corre 
 
 ## Requisitos del proyecto
 
-Combinaciones disponibles: Node.js con pnpm o npm. El `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml` o `package-lock.json`). Las versiones se eligen como indica [`setup-project`](../../.github/actions/setup-project/README.md).
+Combinaciones disponibles: Node.js con pnpm o npm, y Python con pip o uv. Las versiones y los archivos obligatorios de cada una están en [`setup-project`](../../.github/actions/setup-project/README.md).
+
+- **Node.js:** el `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml` o `package-lock.json`).
+- **Python:** los comandos los fija el framework ([ADR 0012](../adr/0012-controles-python.md)). El proyecto incluye `ruff`, `pytest` y `pytest-cov` entre sus dependencias y separa las pruebas en `tests/unit`, `tests/integration` y `tests/e2e`. Con uv hay que subir `uv.lock`.
 
 ## Concurrencia
 
