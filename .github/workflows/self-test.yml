@@ -147,6 +147,80 @@ jobs:
           test "$(pnpm --version)" = "10.12.1"
           test "$MISSING_SCRIPT" = "failure"
 
+  # Las acciones que sustituirán a las anteriores (ADR 0011), sobre el mismo fixture.
+  setup-project:
+    name: setup-project (node-pnpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/fixtures/projects/node-pnpm
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: config
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+          checkout: "false"
+
+      - id: project
+        uses: ./.github/actions/setup-project
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - name: Comprobar versiones
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = "v22.11.0"    # de .nvmrc
+          test "$(pnpm --version)" = "10.12.1"     # del campo packageManager
+
+      - run: ${{ steps.project.outputs.run }} lint
+      - run: ${{ steps.project.outputs.run }} test:unit
+      - run: ${{ steps.project.outputs.run }} build
+      - run: ${{ steps.project.outputs.run }} coverage
+
+      - uses: ./.github/actions/check-coverage
+        with:
+          threshold: ${{ fromJSON(steps.config.outputs.config).ci.tests.coverage.threshold }}
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      # Lo que debe fallar: coverage bajo el umbral, script ausente y runtime sin soporte.
+      - id: low-coverage
+        continue-on-error: true
+        uses: ./.github/actions/check-coverage
+        with:
+          threshold: "99"
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - id: missing-script
+        continue-on-error: true
+        run: ${{ steps.project.outputs.run }} test:integration
+
+      - id: unsupported
+        continue-on-error: true
+        uses: ./.github/actions/setup-project
+        with:
+          config: '{"runtime":{"language":"java"},"packageManager":{"name":"maven"}}'
+          working-directory: tests/fixtures/projects/node-pnpm
+
+      - name: Comprobar los fallos esperados
+        shell: bash
+        env:
+          LOW_COVERAGE: ${{ steps.low-coverage.outcome }}
+          MISSING_SCRIPT: ${{ steps.missing-script.outcome }}
+          UNSUPPORTED: ${{ steps.unsupported.outcome }}
+        run: |
+          set -euo pipefail
+          test "$LOW_COVERAGE" = "failure"
+          test "$MISSING_SCRIPT" = "failure"
+          test "$UNSUPPORTED" = "failure"
+
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
   # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
   ci-workflow:

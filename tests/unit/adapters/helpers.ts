@@ -1,34 +1,16 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Context, ResolvedConfig } from "../../../scripts/src/adapters/plan";
 import { repoRoot } from "../resolver/helpers";
 
-export const fixtureProject = path.join(repoRoot, "tests", "fixtures", "projects", "node-pnpm");
+export { fixtureProject, project } from "../actions/helpers";
 
 export const NODE_PNPM: ResolvedConfig = {
   runtime: { language: "node" },
   packageManager: { name: "pnpm" },
   ci: { tests: { coverage: { threshold: 80 } } },
 };
-
-/**
- * Copia el proyecto fixture a un directorio temporal. `files` añade o sobrescribe
- * archivos; un valor null los borra.
- */
-export function project(files: Record<string, string | null> = {}): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "project-"));
-  cpSync(fixtureProject, dir, { recursive: true });
-  for (const [rel, content] of Object.entries(files)) {
-    const full = path.join(dir, rel);
-    if (content === null) rmSync(full, { force: true });
-    else {
-      mkdirSync(path.dirname(full), { recursive: true });
-      writeFileSync(full, content);
-    }
-  }
-  return dir;
-}
 
 export function ctx(workspace: string, config: ResolvedConfig = NODE_PNPM, workingDirectory = "."): Context {
   return { frameworkRoot: repoRoot, workspace, workingDirectory, config };
