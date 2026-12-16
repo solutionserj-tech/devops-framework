@@ -123,7 +123,7 @@
             "required": ["branch", "intent"],
             "properties": {
               "branch": {
-                "description": "Patrón glob de rama, p. ej. release/*.",
+                "description": "Patrón de rama, p. ej. release/*. * equivale a cualquier texto, incluido /. En un pull request se compara con la rama destino.",
                 "type": "string",
                 "minLength": 1
               },

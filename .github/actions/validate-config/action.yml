@@ -41,6 +41,9 @@ outputs:
   matrix:
     description: "Unidades a construir: [{\"name\", \"path\"}] (JSON)."
     value: ${{ steps.resolve.outputs.matrix }}
+  intent:
+    description: "Intención según la estrategia de ramas, p. ej. validate o production-release. Vacía si ninguna regla coincide."
+    value: ${{ steps.resolve.outputs.intent }}
 
 runs:
   using: composite

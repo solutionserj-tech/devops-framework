@@ -53,6 +53,7 @@ Dónde está cada cosa:
 | El umbral de coverage | `.github/actions/check-coverage/` |
 | El orden de la resolución de `config.yml` | `scripts/src/resolver/resolve.ts`; cada etapa, en `resolver/stages/` |
 | Las capas de precedencia | `scripts/src/resolver/stages/layers.ts` |
+| La intención según evento y rama | `scripts/src/branching/strategies.ts` |
 | Los mensajes de error del schema | `scripts/src/resolver/schema-messages.ts` |
 | Anotaciones, outputs y job summary | `scripts/src/shared/` |
 
@@ -66,6 +67,7 @@ En cada PR corren dos workflows:
 ## Documentación
 
 - [Perfiles](docs/profiles.md)
+- [Estrategias de ramas](docs/branching.md)
 - [Plan de implementación](docs/PLAN_IMPLEMENTACION.md)
 - [Publicar una versión](docs/releasing.md)
 - [Decisiones de arquitectura (ADR)](docs/adr/README.md)

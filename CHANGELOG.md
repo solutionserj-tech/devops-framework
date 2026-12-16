@@ -7,6 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 ### Added
 
 - Perfiles `basic`, `standard`, `advanced`, `infrastructure` y `library` (`docs/profiles.md`). Aportan las capacidades iniciales de `workflows`, por encima del tipo de proyecto y por debajo de `config.yml` (SDF-32, SDF-34, SDF-38).
+- Motor de ramas: output `intent` de `validate-config`, con `git-flow`, `github-flow`, `trunk-based` y reglas propias (`docs/branching.md`) (SDF-35, SDF-39).
 - Aviso, sin fallar, cuando hay capacidades activas que esta versión del framework aún no incluye.
 
 ### Changed
