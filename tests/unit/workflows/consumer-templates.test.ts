@@ -1,53 +1,121 @@
 /**
- * Plantillas de consumidor (SDF-29): idénticas a los ejemplos de §6 salvo ORG
- * (regla 0.5 del plan) y compatibles con el contrato del workflow central.
+ * Plantillas de consumidor por perfil (SDF-29, SDF-37): completas, idénticas a los
+ * ejemplos de §6 salvo ORG (regla 0.5 del plan), compatibles con el contrato del
+ * workflow central y sin triggers duplicados ni ejecuciones circulares (§4, §11).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { repoRoot } from "../resolver/helpers";
+import { expectOk, repoRoot, run } from "../resolver/helpers";
 
 const ORG = "solutionserj-tech";
+const TEMPLATES = path.join("docs", "consumer-templates");
 const read = (...p: string[]) => readFileSync(path.join(repoRoot, ...p), "utf8");
+const exists = (...p: string[]) => existsSync(path.join(repoRoot, ...p));
+const list = (...p: string[]) => (exists(...p) ? readdirSync(path.join(repoRoot, ...p)) : []);
 /** Quita los comentarios de cabecera del fixture literal. */
 const body = (text: string) => text.replace(/^(#.*\n)+/, "");
 
-const TEMPLATES = [{ template: "ci.yml", literal: "section-06-1-ci.yml" }];
+/** Ejemplos literales del §6 por workflow central. */
+const LITERALS: Record<string, string> = { ci: "section-06-1-ci.yml" };
 
-describe.each(TEMPLATES)("docs/consumer-templates/$template", ({ template, literal }) => {
-  const text = read("docs", "consumer-templates", template);
-  const workflow = parse(text);
+/** Tabla del §11: eventos que cada workflow debe tener y los que además puede tener. */
+const TRIGGERS: Record<string, { required: string[]; optional: string[] }> = {
+  ci: { required: ["pull_request", "push"], optional: ["release", "workflow_dispatch"] },
+};
 
-  it("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
-    const original = body(read("tests", "fixtures", "proposal", literal));
-    expect(original).toContain("ORG/devops-framework/");
-    expect(text).toBe(original.replaceAll("ORG/", `${ORG}/`));
+interface Job {
+  uses: string;
+  with?: Record<string, unknown>;
+}
+interface Workflow {
+  name: string;
+  on: Record<string, { branches?: string[]; workflows?: string[] } | null>;
+  permissions: Record<string, string>;
+  jobs: Record<string, Job>;
+}
+interface Template {
+  file: string;
+  text: string;
+  workflow: Workflow;
+}
+
+const central = (job: Job) => /^[^@]+\/\.github\/workflows\/([^@]+)\.yml@v\d+$/.exec(job.uses)?.[1];
+const calls = ({ workflow }: Template) => Object.values(workflow.jobs).map(central);
+
+const profiles = list("configs", "defaults", "profiles").map((file) => file.replace(".yml", ""));
+
+it("hay una carpeta por perfil", () => {
+  const folders = list(TEMPLATES).filter((name) => name !== "README.md");
+  expect(folders.sort()).toEqual([...profiles].sort());
+});
+
+describe.each(profiles)("perfil %s", (profile) => {
+  const configText = read(TEMPLATES, profile, ".devops", "config.yml");
+  const { config } = expectOk(run(configText));
+  const templates: Template[] = list(TEMPLATES, profile, ".github", "workflows").map((file) => {
+    const text = read(TEMPLATES, profile, ".github", "workflows", file);
+    return { file, text, workflow: parse(text) };
   });
 
-  for (const [jobName, job] of Object.entries(workflow.jobs) as [string, { uses: string; with?: object }][]) {
-    describe(`job ${jobName}`, () => {
-      const match = new RegExp(`^${ORG}/devops-framework/(\\.github/workflows/[^@]+)@v\\d+$`).exec(job.uses);
+  it("su config.yml es válido y elige el perfil", () => {
+    expect(config).toMatchObject({ framework: { profile } });
+  });
 
-      it("llama a un workflow central por su tag mayor", () => {
-        expect(match).not.toBeNull();
-        expect(existsSync(path.join(repoRoot, match![1]!))).toBe(true);
-      });
+  it("llama exactamente a las capacidades del perfil que ya tienen workflow central, una vez cada una", () => {
+    const active = Object.entries(config.workflows as Record<string, boolean>).filter(([, on]) => on);
+    const available = active.map(([name]) => name).filter((name) => exists(".github", "workflows", `${name}.yml`));
+    expect(templates.flatMap(calls).sort()).toEqual(available.sort());
+  });
 
-      it("solo usa inputs que el workflow central declara", () => {
-        const central = parse(read(match![1]!));
-        const inputs = central.on.workflow_call.inputs;
-        for (const name of Object.keys(job.with ?? {})) expect(inputs).toHaveProperty(name);
-      });
+  it("no hay ejecuciones circulares: un workflow_run solo sigue a otro de la plantilla, sin ciclos", () => {
+    const follows = new Map(templates.map(({ workflow }) => [workflow.name, workflow.on.workflow_run?.workflows ?? []]));
+    expect(follows.size, "nombres repetidos").toBe(templates.length);
+    const visit = (name: string, trail: string[]): void => {
+      expect(trail, `ciclo: ${[...trail, name].join(" → ")}`).not.toContain(name);
+      expect(follows.has(name), `"${name}" no está en la plantilla`).toBe(true);
+      for (const previous of follows.get(name)!) visit(previous, [...trail, name]);
+    };
+    for (const name of follows.keys()) visit(name, []);
+  });
 
-      it("concede los permisos que pide el contrato", () => {
-        const contract = read("docs", "contracts", path.basename(match![1]!, ".yml") + ".md");
-        const block = /## Permisos[\s\S]*?```yaml\n([\s\S]*?)```/.exec(contract)![1]!;
-        const required = parse(block).permissions as Record<string, string>;
-        for (const [scope, level] of Object.entries(required)) {
-          expect(workflow.permissions[scope]).toBe(level);
-        }
-      });
+  // Los perfiles sin workflows disponibles todavía no tienen nada más que comprobar.
+  if (templates.length === 0) return;
+
+  describe.each(templates)("$file", (template) => {
+    const { text, workflow } = template;
+
+    it("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
+      const [name] = calls(template);
+      const original = body(read("tests", "fixtures", "proposal", LITERALS[name!]!));
+      expect(original).toContain("ORG/devops-framework/");
+      expect(text).toBe(original.replaceAll("ORG/", `${ORG}/`));
     });
-  }
+
+    it("tiene los triggers del §11", () => {
+      const { required, optional } = TRIGGERS[calls(template)[0]!]!;
+      const events = Object.keys(workflow.on);
+      expect(events).toEqual(expect.arrayContaining(required));
+      expect([...required, ...optional]).toEqual(expect.arrayContaining(events));
+    });
+
+    it("un commit de un PR no se ejecuta dos veces: push limita sus ramas", () => {
+      if (!("push" in workflow.on && "pull_request" in workflow.on)) return;
+      const branches = workflow.on.push?.branches ?? [];
+      expect(branches.length).toBeGreaterThan(0);
+      for (const branch of branches) expect(branch).not.toContain("*");
+    });
+
+    it.each(Object.entries(workflow.jobs))("el job %s respeta el contrato del workflow central", (_name, job) => {
+      expect(job.uses.startsWith(`${ORG}/devops-framework/`)).toBe(true);
+      const { inputs } = parse(read(".github", "workflows", `${central(job)}.yml`)).on.workflow_call;
+      for (const input of Object.keys(job.with ?? {})) expect(inputs).toHaveProperty(input);
+
+      const contract = read("docs", "contracts", `${central(job)}.md`);
+      const block = /## Permisos[\s\S]*?```yaml\n([\s\S]*?)```/.exec(contract)![1]!;
+      const required = parse(block).permissions as Record<string, string>;
+      for (const [scope, level] of Object.entries(required)) expect(workflow.permissions[scope]).toBe(level);
+    });
+  });
 });

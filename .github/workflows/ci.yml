@@ -80,7 +80,10 @@ jobs:
       - name: CI desactivado
         if: toJSON(fromJSON(steps.config.outputs.config).workflows.ci) == 'false'
         shell: bash
-        run: echo "::notice title=CI desactivado::workflows.ci es false en la configuración; no se ejecuta ningún control."
+        run: |
+          message="La configuración tiene workflows.ci desactivado, directamente o por su perfil: no se ejecuta ningún control."
+          echo "::notice title=CI desactivado::$message"
+          echo "⏭️ $message" >> "$GITHUB_STEP_SUMMARY"
 
   lint:
     name: lint (${{ matrix.unit.name }})

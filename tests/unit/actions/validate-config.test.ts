@@ -26,7 +26,7 @@ interface Run {
   stderr: string;
 }
 
-function runAction(config: string | null, inputs: Record<string, string> = {}): Run {
+function runAction(config: string | null, inputs: Record<string, string> = {}, github: Record<string, string> = {}): Run {
   const workspace = mkdtempSync(path.join(tmpdir(), "caller-"));
   if (config !== null) {
     mkdirSync(path.join(workspace, ".devops"));
@@ -54,6 +54,10 @@ function runAction(config: string | null, inputs: Record<string, string> = {}): 
       INPUT_RUNTIME_VERSION: input("runtime-version"),
       INPUT_PACKAGE_MANAGER: input("package-manager"),
       INPUT_PACKAGE_MANAGER_VERSION: input("package-manager-version"),
+      GITHUB_EVENT_NAME: "push",
+      GITHUB_REF_TYPE: "branch",
+      GITHUB_REF_NAME: "main",
+      ...github,
     },
   });
   const outputs: Record<string, string> = {};
@@ -65,9 +69,11 @@ function runAction(config: string | null, inputs: Record<string, string> = {}): 
 }
 
 describe("action.yml", () => {
-  it("expone los outputs config y matrix desde el step resolve", () => {
-    expect(action.outputs.config.value).toBe("${{ steps.resolve.outputs.config }}");
-    expect(action.outputs.matrix.value).toBe("${{ steps.resolve.outputs.matrix }}");
+  it("expone los outputs config, matrix e intent desde el step resolve", () => {
+    expect(Object.keys(action.outputs)).toEqual(["config", "matrix", "intent"]);
+    for (const [name, { value }] of Object.entries(action.outputs) as [string, { value: string }][]) {
+      expect(value).toBe(`\${{ steps.resolve.outputs.${name} }}`);
+    }
   });
 
   it("acepta los inputs del ejemplo §6.1", () => {
@@ -106,6 +112,14 @@ describe("step resolve", () => {
     const config = JSON.parse(r.outputs.config!);
     expect(config.runtime).toEqual({ language: "node" });
     expect(config.packageManager).toEqual({ name: "pnpm" });
+  });
+
+  it("devuelve la intención según la estrategia de ramas", () => {
+    expect(runAction(MINIMAL).outputs.intent).toBe("production-release");
+    expect(runAction(MINIMAL, {}, { GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_REF: "main" }).outputs.intent).toBe("validate");
+    const custom = `${MINIMAL}branching: { strategy: custom, rules: [{ branch: prod, intent: ship }] }\n`;
+    expect(runAction(custom, {}, { GITHUB_REF_NAME: "prod" }).outputs.intent).toBe("ship");
+    expect(runAction(custom).outputs.intent).toBe("");
   });
 
   it("falla con anotaciones si la configuración es inválida", () => {

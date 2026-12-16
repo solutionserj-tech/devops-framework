@@ -21,9 +21,11 @@ export function reportInvalidConfig(configFile: string, errors: Diagnostic[]): v
   appendSummary(diagnosticsTable(`❌ ${configFile}: configuración inválida`, errors));
 }
 
-export function summarizeResolved(configFile: string, { config, warnings }: ResolvedProject): void {
+export function summarizeResolved(configFile: string, { config, warnings }: ResolvedProject, intent?: string): void {
   const lines = [
     `### ✅ ${configFile}: configuración resuelta`,
+    "",
+    `**Intención:** ${intent ? `\`${intent}\`` : "ninguna regla de `branching` coincide con esta ejecución"}`,
     "",
     "<details><summary>Configuración normalizada</summary>",
     "",

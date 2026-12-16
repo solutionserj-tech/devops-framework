@@ -89,7 +89,7 @@
   - un self-test que invoca las Composite Actions (`uses: ./.github/actions/...`) y `ci.yml` (`uses: ./.github/workflows/ci.yml`); las referencias internas de `ci.yml` resuelven a `@main` (ADR 0003 §2);
   - una prueba que exige referencias internas completas con `@main` y terceros fijados por SHA;
   - `actionlint` sobre todos los workflows.
-- **Plantilla de consumidor** `docs/consumer-templates/ci.yml`, idéntica a §6.1.
+- **Plantilla de consumidor** de `ci.yml`, idéntica a §6.1. Desde la Fase 2, en `docs/consumer-templates/<perfil>/`.
 - **Piloto `node-api`** consumiendo CI.
 - **Tag** `v0.1.0`, en un commit con las referencias internas fijadas a `@v0.1.0` (ADR 0003 §2).
 
@@ -131,7 +131,7 @@
   | Custom | Patrones e intents declarados en la configuración |
 
 - **Activación independiente.** Si un workflow hijo existe pero su capacidad está desactivada en la configuración, el central termina en estado *skipped* con un aviso en el summary. Así, cada responsabilidad se habilita o deshabilita por separado **[§13]**.
-- **Plantillas de consumidor por perfil** en `docs/consumer-templates/<perfil>/`, con los triggers de la tabla del §11. Una prueba verifica que no hay triggers duplicados ni ejecuciones circulares **[§4]**.
+- **Plantillas de consumidor por perfil** en `docs/consumer-templates/<perfil>/`, con los triggers de la tabla del §11. Cada workflow hijo se añade cuando existe su workflow central. Una prueba verifica que no hay triggers duplicados ni ejecuciones circulares **[§4]**.
 - **`docs/profiles.md`**: describe los perfiles y la política de versionado de perfiles, con el changelog de cambios entre versiones **[§4]**.
 - **Pruebas** de precedencia (matriz de casos perfil × config × input × política) y del motor de branching (evento + rama → intent).
 

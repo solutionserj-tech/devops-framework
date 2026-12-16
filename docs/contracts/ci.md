@@ -59,7 +59,7 @@ Cada control es un job independiente con su propio check (`<job> (<unidad>)`). S
 | `test-e2e` | `ci.tests.e2e.enabled` | Solo si `ci.tests.e2e.required` |
 | `coverage` | `ci.tests.coverage.enabled` | Sí, también si el porcentaje queda por debajo de `ci.tests.coverage.threshold` |
 
-Con `workflows.ci: false` solo corre `resolve`, que deja un aviso. Los demás jobs aparecen como omitidos.
+Con `workflows.ci: false`, o con un [perfil](../profiles.md) sin CI, solo corre `resolve`, que deja un aviso y una línea en el job summary. Los demás jobs aparecen como omitidos.
 
 ## Requisitos del proyecto
 

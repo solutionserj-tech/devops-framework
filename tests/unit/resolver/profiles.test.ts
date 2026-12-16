@@ -64,6 +64,18 @@ describe("precedencia", () => {
     expect(sources["workflows.release"]!.layer).toBe("organization");
   });
 
+  it.each(Object.keys(schema.properties.workflows.properties).filter((name) => name !== "security"))(
+    "%s se activa y desactiva por separado (SDF-36)",
+    (capability) => {
+      const others = (active: string[]) => active.filter((name) => name !== capability);
+      const on = activeCapabilities(withProfile("advanced", `workflows: { ${capability}: true }\n`));
+      const off = activeCapabilities(withProfile("advanced", `workflows: { ${capability}: false }\n`));
+      expect(on).toContain(capability);
+      expect(off).not.toContain(capability);
+      expect(others(on)).toEqual(others(off));
+    },
+  );
+
   it("el perfil gana al tipo de proyecto", () => {
     const root = tempFramework({
       "configs/defaults/profiles/basic.yml": "workflows: { security: true }\nci: { tests: { integration: { enabled: false } } }\n",

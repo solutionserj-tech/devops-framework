@@ -9,11 +9,12 @@
  *     [--output-file resolved.json]
  *
  * Códigos de salida: 0 configuración válida · 1 configuración inválida · 2 error interno.
- * En GitHub Actions escribe los outputs `config` y `matrix`, anotaciones y el job summary.
+ * En GitHub Actions escribe los outputs `config`, `matrix` e `intent`, anotaciones y el job summary.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { readRun, resolveIntent, type Branching } from "../branching/intent";
 import { EXIT, resolveFrameworkRoot, resolveWorkspace, runCli } from "../shared/cli";
 import { printDiagnostic, writeOutputs } from "../shared/github";
 import { reportInvalidConfig, reportMissingConfig, summarizeResolved } from "./report";
@@ -99,11 +100,13 @@ function relativeToRepository(matrix: MatrixEntry[], workingDirectory: string): 
 /** Entrega el resultado al runner y al archivo pedido; en local, sin ninguno de los dos, lo imprime. */
 function publish(project: ResolvedProject, { configFile, outputFile }: Options): void {
   const { config, matrix, sources } = project;
-  const json = JSON.stringify({ config, matrix, sources }, null, 2);
+  const run = readRun(process.env);
+  const intent = run && resolveIntent(config.branching as unknown as Branching, run);
+  const json = JSON.stringify({ config, matrix, intent, sources }, null, 2);
 
-  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix) });
+  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix), intent: intent ?? "" });
   if (outputFile) writeFileSync(outputFile, `${json}\n`);
-  summarizeResolved(configFile, project);
+  summarizeResolved(configFile, project, intent);
 
   if (inActions || outputFile) console.error(`✔ ${configFile}: configuración válida.`);
   else console.log(json);

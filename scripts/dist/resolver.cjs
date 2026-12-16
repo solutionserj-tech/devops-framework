@@ -10120,11 +10120,11 @@ var require_validate = __commonJS({
         jsonPointer = $data;
         data = names_1.default.rootData;
       } else {
-        const matches = RELATIVE_JSON_POINTER.exec($data);
-        if (!matches)
+        const matches2 = RELATIVE_JSON_POINTER.exec($data);
+        if (!matches2)
           throw new Error(`Invalid JSON-pointer: ${$data}`);
-        const up = +matches[1];
-        jsonPointer = matches[2];
+        const up = +matches2[1];
+        jsonPointer = matches2[2];
         if (jsonPointer === "#") {
           if (up >= dataLevel)
             throw new Error(errorMsg("property/index", up));
@@ -11043,11 +11043,11 @@ var require_schemes = __commonJS({
         urnComponent.error = "URN can not be parsed";
         return urnComponent;
       }
-      const matches = urnComponent.path.match(URN_REG);
-      if (matches && matches[0] === urnComponent.path) {
+      const matches2 = urnComponent.path.match(URN_REG);
+      if (matches2 && matches2[0] === urnComponent.path) {
         const scheme = options.scheme || urnComponent.scheme || "urn";
-        urnComponent.nid = matches[1].toLowerCase();
-        urnComponent.nss = matches[2];
+        urnComponent.nid = matches2[1].toLowerCase();
+        urnComponent.nss = matches2[2];
         const urnScheme = `${scheme}:${options.nid || urnComponent.nid}`;
         const schemeHandler = getSchemeHandler(urnScheme);
         urnComponent.path = void 0;
@@ -11368,8 +11368,8 @@ var require_fast_uri = __commonJS({
     var URI_PARSE = /^(?:([^#/:?]+):)?(?:\/\/((?:([^#/?@]*)@)?(\[[^#/?\]]+\]|[^#/:?]*)(?::(\d*))?))?([^#?]*)(?:\?([^#]*))?(?:#((?:.|[\n\r])*))?/u;
     var AUTHORITY_PREFIX = /^(?:[^#/:?]+:)?\/\/([^/?#]*)/;
     var AUTHORITY_INTRODUCER_REGION = /^(?:[^#/:?]+:)?([/\\\t\n\r]*)/;
-    function getParseError(parsed, matches) {
-      if (matches[2] !== void 0 && parsed.path && parsed.path[0] !== "/") {
+    function getParseError(parsed, matches2) {
+      if (matches2[2] !== void 0 && parsed.path && parsed.path[0] !== "/") {
         return 'URI path must start with "/" when authority is present.';
       }
       if (typeof parsed.port === "number" && (parsed.port < 0 || parsed.port > 65535)) {
@@ -11391,9 +11391,9 @@ var require_fast_uri = __commonJS({
     function isIPLiteral(host) {
       return host[0] === "[" && host[host.length - 1] === "]";
     }
-    function hasMalformedComponentPercentEncoding(matches) {
-      const host = matches[4];
-      return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
+    function hasMalformedComponentPercentEncoding(matches2) {
+      const host = matches2[4];
+      return hasMalformedPercentEncoding(matches2[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches2[6]) || hasMalformedPercentEncoding(matches2[7]) || hasMalformedPercentEncoding(matches2[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
       if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
@@ -11468,15 +11468,15 @@ var require_fast_uri = __commonJS({
           }
         }
       }
-      const matches = uri.match(URI_PARSE);
-      if (matches) {
-        parsed.scheme = matches[1];
-        parsed.userinfo = matches[3];
-        parsed.host = matches[4];
-        parsed.port = parseInt(matches[5], 10);
-        parsed.path = matches[6] || "";
-        parsed.query = matches[7];
-        parsed.fragment = matches[8];
+      const matches2 = uri.match(URI_PARSE);
+      if (matches2) {
+        parsed.scheme = matches2[1];
+        parsed.userinfo = matches2[3];
+        parsed.host = matches2[4];
+        parsed.port = parseInt(matches2[5], 10);
+        parsed.path = matches2[6] || "";
+        parsed.query = matches2[7];
+        parsed.fragment = matches2[8];
         if (parsed.scheme !== void 0) {
           if (VALID_SCHEME.test(parsed.scheme)) {
             parsed.scheme = parsed.scheme.toLowerCase();
@@ -11485,14 +11485,14 @@ var require_fast_uri = __commonJS({
             malformedScheme = true;
           }
         }
-        malformedPercentEncoding = hasMalformedComponentPercentEncoding(matches);
+        malformedPercentEncoding = hasMalformedComponentPercentEncoding(matches2);
         if (malformedPercentEncoding) {
           parsed.error = parsed.error || "URI contains malformed percent-encoding.";
         }
         if (isNaN(parsed.port)) {
-          parsed.port = matches[5];
+          parsed.port = matches2[5];
         }
-        const parseError = getParseError(parsed, matches);
+        const parseError = getParseError(parsed, matches2);
         if (parseError !== void 0) {
           parsed.error = parsed.error || parseError;
           malformedAuthorityOrPort = true;
@@ -14844,6 +14844,52 @@ var import_node_fs6 = require("node:fs");
 var import_node_path6 = __toESM(require("node:path"), 1);
 var import_node_util = require("node:util");
 
+// scripts/src/branching/strategies.ts
+var PUSH = ["push", "workflow_dispatch"];
+var RELEASE = ["release"];
+var OTHERWISE_VALIDATE = { branch: "*", intent: "validate" };
+var STRATEGIES = {
+  "git-flow": [
+    { branch: "main", events: PUSH, intent: "production-release" },
+    { branch: "develop", events: PUSH, intent: "integrate" },
+    { branch: "release/*", events: PUSH, intent: "release-candidate" },
+    { branch: "hotfix/*", events: PUSH, intent: "hotfix" },
+    { branch: "*", events: RELEASE, intent: "production-release" },
+    OTHERWISE_VALIDATE
+  ],
+  "github-flow": [
+    { branch: "main", events: PUSH, intent: "production-release" },
+    { branch: "*", events: RELEASE, intent: "production-release" },
+    OTHERWISE_VALIDATE
+  ],
+  "trunk-based": [
+    { branch: "main", events: PUSH, intent: "integrate" },
+    { branch: "trunk", events: PUSH, intent: "integrate" },
+    { branch: "*", events: RELEASE, intent: "release" },
+    OTHERWISE_VALIDATE
+  ]
+};
+
+// scripts/src/branching/intent.ts
+function resolveIntent({ strategy, rules = [] }, run) {
+  const candidates = STRATEGIES[strategy] ?? rules;
+  return candidates.find((rule) => matches(rule, run))?.intent;
+}
+function readRun(env) {
+  const { GITHUB_EVENT_NAME: event, GITHUB_REF_NAME: ref = "", GITHUB_REF_TYPE: refType, GITHUB_BASE_REF: base } = env;
+  if (!event) return void 0;
+  if (event === "pull_request" || event === "pull_request_target") return { event: "pull_request", branch: base ?? "" };
+  if (refType === "tag") return { event: "release", branch: ref };
+  return { event, branch: ref };
+}
+function matches({ branch, events }, run) {
+  return (!events || events.includes(run.event)) && toRegExp(branch).test(run.branch);
+}
+function toRegExp(pattern) {
+  const literals = pattern.split("*").map((text) => text.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${literals.join(".*")}$`);
+}
+
 // scripts/src/shared/cli.ts
 var import_node_path = __toESM(require("node:path"), 1);
 
@@ -14925,9 +14971,11 @@ La configuraci\xF3n no es v\xE1lida (${errors.length} error${errors.length === 1
   for (const error of errors) console.error(humanReadable(error));
   appendSummary(diagnosticsTable(`\u274C ${configFile}: configuraci\xF3n inv\xE1lida`, errors));
 }
-function summarizeResolved(configFile, { config, warnings }) {
+function summarizeResolved(configFile, { config, warnings }, intent) {
   const lines = [
     `### \u2705 ${configFile}: configuraci\xF3n resuelta`,
+    "",
+    `**Intenci\xF3n:** ${intent ? `\`${intent}\`` : "ninguna regla de `branching` coincide con esta ejecuci\xF3n"}`,
     "",
     "<details><summary>Configuraci\xF3n normalizada</summary>",
     "",
@@ -15612,11 +15660,13 @@ function relativeToRepository(matrix, workingDirectory) {
 }
 function publish(project, { configFile, outputFile }) {
   const { config, matrix, sources } = project;
-  const json = JSON.stringify({ config, matrix, sources }, null, 2);
-  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix) });
+  const run = readRun(process.env);
+  const intent = run && resolveIntent(config.branching, run);
+  const json = JSON.stringify({ config, matrix, intent, sources }, null, 2);
+  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix), intent: intent ?? "" });
   if (outputFile) (0, import_node_fs6.writeFileSync)(outputFile, `${json}
 `);
-  summarizeResolved(configFile, project);
+  summarizeResolved(configFile, project, intent);
   if (inActions || outputFile) console.error(`\u2714 ${configFile}: configuraci\xF3n v\xE1lida.`);
   else console.log(json);
 }

@@ -1,36 +1,34 @@
 # Plantillas de consumidor
 
-Workflows hijos listos para copiar en `.github/workflows/` de un repositorio. Son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech` (regla 0.5 del plan). Una prueba (`tests/unit/workflows/consumer-templates.test.ts`) impide que se aparten del original y comprueba que el workflow central acepta sus inputs.
+Una carpeta por [perfil](../profiles.md), lista para copiar en la raíz de un repositorio: `.devops/config.yml` y los workflows hijos de `.github/workflows/`.
 
-| Plantilla | Origen | Workflow central | Fase |
-|---|---|---|---|
-| [`ci.yml`](ci.yml) | §6.1 | [`ci.yml`](../contracts/ci.md) | 1 |
+| Perfil | CI | Otras capacidades del perfil (todavía sin workflow) |
+|---|---|---|
+| [`basic`](basic/) | ✅ | Security |
+| [`standard`](standard/) | ✅ | CD, Security, Code Quality |
+| [`advanced`](advanced/) | ✅ | CD, Security, Code Quality, Observability, DORA |
+| [`library`](library/) | ✅ | Security, Release, Artifact |
+| [`infrastructure`](infrastructure/) | No la incluye | Infrastructure, Security, IaC Scan, Compliance |
 
-Las de `security.yml` (§6.2) y `observability.yml` (§6.3) llegan con sus workflows centrales, en las fases 4 y 6. Las plantillas por perfil llegan en la Fase 2.
+Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
 
-## Adoptar CI en un repositorio
+## Incorporar un repositorio
 
-1. **Copia** [`ci.yml`](ci.yml) a `.github/workflows/ci.yml`. Ajusta las ramas de `on:` a las del repositorio; no añadas pasos ni jobs propios.
-2. **Crea `.devops/config.yml`.** El mínimo válido:
+1. **Elige un perfil y copia su carpeta.** Desde la raíz de tu repositorio, con el framework clonado al lado:
 
-   ```yaml
-   version: "1.0"
-   project:
-     name: mi-servicio
-     type: backend          # backend | frontend | library | infrastructure
-   runtime:
-     language: node
-   packageManager:
-     name: pnpm
+   ```bash
+   cp -r ../devops-framework/docs/consumer-templates/basic/. .
    ```
 
-   El resto (lint, build, tests, coverage al 80 %…) lo aportan los defaults de la organización, del tipo de proyecto y del [perfil](../profiles.md) (`basic`, si no eliges otro). Cualquier clave se puede fijar explícitamente; el esquema está en `configs/schemas/config.v1.schema.json`.
-3. **Define los scripts** de los controles activos en `package.json`: `lint`, `build`, `test:unit` y `coverage` con los defaults; también `test:integration` en un `backend`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul; con Jest, `--coverageReporters=json-summary`).
-4. **Sube el lockfile** (`pnpm-lock.yaml`).
-5. **Acceso al framework:** el repositorio del framework es público (ADR 0002). Cualquier repositorio, de la organización o de una cuenta personal, lo puede usar sin tokens ni configuración. Solo si tu repositorio u organización restringe las acciones permitidas (*Allow select actions*), añade `solutionserj-tech/devops-framework/*`.
+2. **Edita `.devops/config.yml`**: nombre y tipo del proyecto, y `runtime` y `packageManager`. El resto (lint, build, tests, coverage al 80 %…) lo aportan los defaults de la organización, del tipo de proyecto y del perfil. Cualquier clave se puede fijar explícitamente; el esquema está en `configs/schemas/config.v1.schema.json`.
+3. **Ajusta las ramas** de `on:` en los workflows a las de tu repositorio. No añadas pasos ni jobs propios. Si no trabajas con `main` y ramas de trabajo, elige también tu [estrategia de ramas](../branching.md).
+4. **Define los scripts** de los controles activos en `package.json`: `lint`, `build`, `test:unit` y `coverage` con los defaults; también `test:integration` en un `backend`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul; con Jest, `--coverageReporters=json-summary`).
+5. **Sube el lockfile** (`pnpm-lock.yaml`).
 
-Si algo no cuadra, el job `resolve` falla con el archivo, la línea y cómo corregirlo, y los controles indican qué script falta o qué flag desactivar.
+El framework es público (ADR 0002): cualquier repositorio lo puede usar sin tokens ni configuración. Solo si tu repositorio u organización restringe las acciones permitidas (*Allow select actions*), añade `solutionserj-tech/devops-framework/*`.
+
+Si algo no cuadra, el job `resolve` falla e indica el archivo, la línea y cómo corregirlo.
 
 ## Versión
 
-Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x` (Fase 1), ese tag todavía no existe: los pilotos usan la versión exacta (por ejemplo `@v0.2.0`).
+Las plantillas usan `@v1`, como la Propuesta. Mientras el framework esté en `0.x`, ese tag todavía no existe: sustitúyelo por la versión exacta (por ejemplo `@v0.2.0`).
