@@ -110,6 +110,13 @@ describe("ci.yml", () => {
     });
   });
 
+  it("si CI está desactivado, resolve lo avisa y lo deja en el summary", () => {
+    const step = ci.jobs.resolve.steps.find((s: { name?: string }) => s.name === "CI desactivado");
+    expect(step.if).toContain("workflows.ci) == 'false'");
+    expect(step.run).toContain("::notice");
+    expect(step.run).toContain("$GITHUB_STEP_SUMMARY");
+  });
+
   it("workflows.ci se compara como texto (null == false es true en las expresiones)", () => {
     expect(ci.jobs.resolve.outputs.enabled).toContain("toJSON(fromJSON(steps.config.outputs.config).workflows.ci) != 'false'");
     expect(ciText).not.toMatch(/workflows\.ci\s*[!=]=\s*false/);

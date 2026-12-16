@@ -171,3 +171,11 @@ jobs:
           set -euo pipefail
           echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
           echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
+
+  # Capacidad desactivada (SDF-36): solo corre resolve. Si algún control se ejecutase,
+  # fallaría, porque esta configuración no define runtime ni gestor de paquetes.
+  ci-disabled:
+    name: ci.yml (CI desactivado)
+    uses: ./.github/workflows/ci.yml
+    with:
+      config-file: tests/fixtures/configs/valid/ci-disabled.yml
