@@ -1,6 +1,6 @@
 import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from "yaml";
 import { errorDiagnostic, type Diagnostic } from "../shared/diagnostics";
-import type { Json } from "./types";
+import type { Json, JsonObject } from "./types";
 
 export interface Position {
   line: number;
@@ -19,6 +19,9 @@ export interface YamlSource {
    */
   locate(segments: readonly string[]): Position | undefined;
 }
+
+/** Documento cuyo contenido ya se comprobó que es un objeto. */
+export type YamlObject = YamlSource & { data: JsonObject };
 
 export function parseYamlSource(text: string, file: string): YamlSource {
   const lineCounter = new LineCounter();

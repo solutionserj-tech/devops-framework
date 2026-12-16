@@ -1,18 +1,10 @@
 /** Traduce los errores de JSON Schema (Ajv) a mensajes que dicen qué corregir y dónde. */
 import type { ErrorObject } from "ajv/dist/2020";
-import type { Diagnostic } from "../shared/diagnostics";
+import type { Issue } from "./locate";
 import { formatValue, isPlainObject, joinPath, pointerToSegments } from "./paths";
-import { schemaAt } from "./schema";
+import { schemaAt, type SchemaValidator } from "./schema";
 import { suggest } from "./suggest";
 import type { Json, JsonObject } from "./types";
-
-/**
- * Diagnóstico sin ubicación: `segments` es la ruta donde el usuario debe actuar.
- * La ubicación (archivo/línea) la añade quien conoce el origen del valor.
- */
-export interface SchemaIssue extends Omit<Diagnostic, "file" | "line" | "col"> {
-  segments: string[];
-}
 
 interface Explanation {
   message: string;
@@ -124,7 +116,7 @@ const TRANSLATORS: ReadonlyMap<string, Translator> = new Map([
   ["not", forbiddenKey],
 ]);
 
-function translateError(error: ErrorObject, root: JsonObject): SchemaIssue {
+function translateError(error: ErrorObject, root: JsonObject): Issue {
   const at = pointerToSegments(error.instancePath);
   const translate = TRANSLATORS.get(error.keyword) ?? genericError;
   const { message, hint, segments = at } = translate(error, at, root);
@@ -139,13 +131,14 @@ function translateError(error: ErrorObject, root: JsonObject): SchemaIssue {
   };
 }
 
-/** Errores traducidos y sin repetidos, en el orden en que los reporta el validador. */
-export function translateErrors(errors: readonly ErrorObject[], root: JsonObject): SchemaIssue[] {
-  const unique = new Map<string, SchemaIssue>();
-  for (const error of errors) {
+/** Incumplimientos del schema, traducidos y sin repetidos, en el orden en que los reporta el validador. */
+export function findSchemaIssues(value: Json, { validate, schema }: SchemaValidator): Issue[] {
+  if (validate(value)) return [];
+  const unique = new Map<string, Issue>();
+  for (const error of validate.errors ?? []) {
     // "if" solo indica qué rama falló; el error útil es el de then/else.
     if (error.keyword === "if") continue;
-    const issue = translateError(error, root);
+    const issue = translateError(error, schema);
     const key = `${issue.keyword}|${issue.path}|${issue.message}`;
     if (!unique.has(key)) unique.set(key, issue);
   }
