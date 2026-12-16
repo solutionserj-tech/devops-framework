@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { project, runStep } from "./helpers";
 
-type Manager = "pnpm" | "npm";
+type Stack = "node/pnpm" | "node/npm" | "python/pip" | "python/uv";
 
-const plan = (manager: Manager, files: Record<string, string | null> = {}, env: Record<string, string> = {}) =>
-  runStep("setup-project", "Comprobar el proyecto y elegir versiones", project(files, `node-${manager}`), {
-    STACK: `node/${manager}`,
-    CONFIG_NODE: "",
+const plan = (stack: Stack, files: Record<string, string | null> = {}, env: Record<string, string> = {}) =>
+  runStep("setup-project", "Comprobar el proyecto y elegir versiones", project(files, stack.replace("/", "-")), {
+    STACK: stack,
+    CONFIG_RUNTIME: "",
     CONFIG_MANAGER: "",
     ...env,
   });
@@ -17,8 +17,9 @@ describe.each([
   { manager: "npm", lockfile: "package-lock.json", pinned: "10.9.2", fallback: "", other: "pnpm@9.0.0" },
 ] as const)("node/$manager", ({ manager, lockfile, pinned, fallback, other }) => {
   it("usa las versiones del proyecto si la configuración no las fija", () => {
-    expect(plan(manager).outputs).toEqual({
-      node: "22.11.0",
+    expect(plan(`node/${manager}`).outputs).toEqual({
+      runtime: "node",
+      "runtime-version": "22.11.0",
       manager,
       "manager-version": pinned,
       lockfile,
@@ -27,28 +28,53 @@ describe.each([
   });
 
   it("la configuración gana a los archivos del proyecto", () => {
-    const run = plan(manager, {}, { CONFIG_NODE: "24", CONFIG_MANAGER: "9" });
-    expect(run.outputs).toMatchObject({ node: "24", "manager-version": "9" });
+    const run = plan(`node/${manager}`, {}, { CONFIG_RUNTIME: "24", CONFIG_MANAGER: "9" });
+    expect(run.outputs).toMatchObject({ "runtime-version": "24", "manager-version": "9" });
   });
 
   it("sin versiones en el proyecto usa las de por defecto", () => {
-    const run = plan(manager, { ".nvmrc": null, "package.json": "{}" });
-    expect(run.outputs).toMatchObject({ node: "22", "manager-version": fallback });
+    const run = plan(`node/${manager}`, { ".nvmrc": null, "package.json": "{}" });
+    expect(run.outputs).toMatchObject({ "runtime-version": "22", "manager-version": fallback });
   });
 
   it.each([
     ["descarta el hash de Corepack", `${manager}@9.1.0+sha512.abc`, "9.1.0"],
     ["ignora otro gestor", other, fallback],
   ])("%s", (_case, packageManager, expected) => {
-    const run = plan(manager, { "package.json": JSON.stringify({ type: "module", packageManager }) });
+    const run = plan(`node/${manager}`, { "package.json": JSON.stringify({ type: "module", packageManager }) });
     expect(run.outputs["manager-version"]).toBe(expected);
   });
 
   it("falla si falta el lockfile", () => {
-    const run = plan(manager, { [lockfile]: null });
+    const run = plan(`node/${manager}`, { [lockfile]: null });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain(`Falta ${lockfile}`);
     expect(run.stdout).toContain(`Ejecuta ${manager} install`);
+  });
+});
+
+describe.each([
+  { manager: "pip", fallback: "3.13", lockfile: "" },
+  { manager: "uv", fallback: "", lockfile: "uv.lock" },
+] as const)("python/$manager", ({ manager, fallback, lockfile }) => {
+  it("usa la versión de .python-version y el script de controles", () => {
+    const { run, ...outputs } = plan(`python/${manager}`).outputs;
+    expect(outputs).toEqual({ runtime: "python", "runtime-version": "3.12", manager, "manager-version": "", lockfile });
+    expect(run).toMatch(new RegExp(`^bash '.*/setup-project/python\\.sh' ${manager}$`));
+  });
+
+  it("la configuración gana a los archivos del proyecto", () => {
+    const run = plan(`python/${manager}`, {}, { CONFIG_RUNTIME: "3.14", CONFIG_MANAGER: "1.2.3" });
+    expect(run.outputs).toMatchObject({ "runtime-version": "3.14", "manager-version": "1.2.3" });
+  });
+
+  it("sin .python-version usa la versión por defecto", () => {
+    expect(plan(`python/${manager}`, { ".python-version": null }).outputs["runtime-version"]).toBe(fallback);
+  });
+
+  it("ignora los comentarios de .python-version", () => {
+    const run = plan(`python/${manager}`, { ".python-version": "# la de producción\n3.11.2\n" });
+    expect(run.outputs["runtime-version"]).toBe("3.11.2");
   });
 });
 
@@ -56,19 +82,35 @@ it.each([
   ["sin .nvmrc", null],
   [".nvmrc vacío", "\n"],
 ])("%s lee .node-version", (_case, nvmrc) => {
-  expect(plan("pnpm", { ".nvmrc": nvmrc, ".node-version": "20.1.0\r\n" }).outputs.node).toBe("20.1.0");
+  expect(plan("node/pnpm", { ".nvmrc": nvmrc, ".node-version": "20.1.0\r\n" }).outputs["runtime-version"]).toBe("20.1.0");
 });
 
 describe("proyectos que no se pueden preparar", () => {
   it.each([
-    ["combinación sin soporte", {}, { STACK: "ruby/bundler" }, /no soporta "ruby\/bundler".*disponible: node\/pnpm, node\/npm/],
+    ["combinación sin soporte", {}, { STACK: "ruby/bundler" }, /no soporta "ruby\/bundler".*disponible: node\/pnpm, node\/npm, python\/pip, python\/uv/],
     ["runtime sin definir", {}, { STACK: "/pnpm" }, /runtime\.language/],
-    ["falta package.json", { "package.json": null }, {}, /No se encontró package\.json/],
+    ["falta package.json", { "package.json": null }, {}, /Falta package\.json/],
   ])("%s", (_case, files, env, message) => {
-    const run = plan("pnpm", files, env);
+    const run = plan("node/pnpm", files, env);
     expect(run.status).toBe(1);
     expect(run.stdout).toMatch(/^::error title=setup-project::/);
     expect(run.stdout).toMatch(message);
     expect(run.outputs).toEqual({});
+  });
+});
+
+describe("archivos obligatorios en Python", () => {
+  it.each([
+    ["python/pip", "requirements-dev.txt", /Falta requirements\.txt o requirements-dev\.txt/],
+    ["python/uv", "uv.lock", /Falta uv\.lock.*Ejecuta uv lock/],
+    ["python/uv", "pyproject.toml", /Falta pyproject\.toml/],
+  ] as const)("%s sin %s", (stack, file, message) => {
+    const run = plan(stack, { [file]: null });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toMatch(message);
+  });
+
+  it("a pip le basta con requirements.txt", () => {
+    expect(plan("python/pip", { "requirements-dev.txt": null, "requirements.txt": "" }).status).toBe(0);
   });
 });

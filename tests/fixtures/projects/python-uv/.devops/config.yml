@@ -1,0 +1,12 @@
+version: "1.0"
+project:
+  name: python-uv
+  type: backend
+runtime:
+  language: python
+packageManager:
+  name: uv
+ci:
+  tests:
+    integration: { enabled: false, required: false }
+    e2e: { enabled: false, required: false }

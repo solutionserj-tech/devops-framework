@@ -1,0 +1,12 @@
+version: "1.0"
+project:
+  name: python-pip
+  type: backend
+runtime:
+  language: python
+packageManager:
+  name: pip
+ci:
+  tests:
+    integration: { enabled: false, required: false }
+    e2e: { enabled: false, required: false }

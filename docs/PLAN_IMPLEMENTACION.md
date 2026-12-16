@@ -153,12 +153,12 @@
 - **Adapters** bajo un contrato común (runtime y package manager son dimensiones separadas) **[§08.1]**:
   - Node.js con **pnpm** y **npm**. npm lo necesita el piloto `react-frontend`.
   - Java con **Maven**.
-  - Python con **pip**. Poetry y uv quedan para la Fase 8.
+  - Python con **pip** y **uv** (uv adelantado desde la Fase 8, ADR 0012). Poetry queda para la Fase 8.
 - **Monorepo básico [§08.1]:**
   - Modo `single package`.
   - Modo `matrix por paquete`: `resolve` emite la lista de paquetes (detectada desde el workspace o declarada en la configuración) y el resto de jobs usan `strategy.matrix: ${{ fromJSON(...) }}`.
   - La ejecución selectiva por cambios se pospone a la Fase 8, como permite el documento.
-- **Fixtures** `tests/fixtures/projects/{java-maven,python-pip,node-npm,pnpm-workspace}` y self-tests por stack.
+- **Fixtures** `tests/fixtures/projects/{java-maven,python-pip,python-uv,node-npm,pnpm-workspace}` y self-tests por stack.
 - **Pilotos [§12]:**
   - `java-api`: Maven, tests de integración y coverage.
   - `react-frontend`: npm, lint y build. El despliegue llega en la Fase 5.
@@ -330,7 +330,7 @@ Post-MVP. Se prioriza según la demanda.
 | Área | Alcance | Origen |
 |------|---------|--------|
 | Infraestructura | `infrastructure.yml`, `terraform-plan.yml`, `terraform-apply.yml` (aplicación aprobada), `terraform-destroy.yml` (protecciones y aprobaciones), `infrastructure-drift.yml`, `kubernetes-validation.yml` | §3.6 |
-| Stacks | .NET/NuGet, Go Modules, PHP/Composer, Ruby/Bundler, Yarn, Bun, Gradle, Poetry, uv | §08.1 |
+| Stacks | .NET/NuGet, Go Modules, PHP/Composer, Ruby/Bundler, Yarn, Bun, Gradle, Poetry | §08.1 |
 | Monorepo | Ejecución selectiva por cambios | §08.1 |
 | Despliegue | Azure, GCP, On-Premise; Kubernetes, Lambda, Functions, VM; Blue/Green, Canary, Recreate | §08.3 |
 | Observabilidad | New Relic, Datadog, API propia; `performance.yml` | §07, §3.3 |

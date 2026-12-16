@@ -7,6 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 ### Added
 
 - `setup-project` prepara proyectos Node.js con npm: `npm ci`, caché y versión de npm configurable (SDF-40).
+- Proyectos Python con pip y uv. Los controles usan `ruff`, `pytest` y `pytest-cov`, que aporta el proyecto (SDF-42, ADR 0012).
+- `check-coverage` lee también el reporte JSON de coverage.py (SDF-42).
 
 ## [0.3.0] - 2026-12-16
 

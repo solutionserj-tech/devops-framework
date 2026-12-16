@@ -80,9 +80,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Las versiones esperadas salen de .nvmrc y del campo packageManager.
-          - { stack: node-pnpm, manager: pnpm, manager-version: 10.12.1 }
-          - { stack: node-npm, manager: npm, manager-version: 10.9.2 }
+          # `versions` comprueba que se instalan las que fija cada proyecto.
+          - stack: node-pnpm
+            versions: test "$(node --version) $(pnpm --version)" = "v22.11.0 10.12.1"
+          - stack: node-npm
+            versions: test "$(node --version) $(npm --version)" = "v22.11.0 10.9.2"
+          - stack: python-pip
+            versions: python --version | grep -F "Python 3.12."
+          - stack: python-uv
+            versions: uv run --no-sync python --version | grep -F "Python 3.12." && uv --version | grep -F "uv 0.13.16"
     defaults:
       run:
         working-directory: tests/fixtures/projects/${{ matrix.stack }}
@@ -106,13 +112,7 @@ jobs:
 
       - name: Comprobar versiones
         shell: bash
-        env:
-          MANAGER: ${{ matrix.manager }}
-          MANAGER_VERSION: ${{ matrix.manager-version }}
-        run: |
-          set -euo pipefail
-          test "$(node --version)" = "v22.11.0"
-          test "$("$MANAGER" --version)" = "$MANAGER_VERSION"
+        run: ${{ matrix.versions }}
 
       - run: ${{ steps.project.outputs.run }} lint
       - run: ${{ steps.project.outputs.run }} test:unit
@@ -124,7 +124,7 @@ jobs:
           threshold: ${{ fromJSON(steps.config.outputs.config).ci.tests.coverage.threshold }}
           working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
-      # Lo que debe fallar: coverage bajo el umbral, script ausente y runtime sin soporte.
+      # Lo que debe fallar: coverage bajo el umbral, control ausente y runtime sin soporte.
       - id: low-coverage
         continue-on-error: true
         uses: ./.github/actions/check-coverage
@@ -132,7 +132,7 @@ jobs:
           threshold: "99"
           working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
-      - id: missing-script
+      - id: missing-control
         continue-on-error: true
         run: ${{ steps.project.outputs.run }} test:integration
 
@@ -147,12 +147,12 @@ jobs:
         shell: bash
         env:
           LOW_COVERAGE: ${{ steps.low-coverage.outcome }}
-          MISSING_SCRIPT: ${{ steps.missing-script.outcome }}
+          MISSING_CONTROL: ${{ steps.missing-control.outcome }}
           UNSUPPORTED: ${{ steps.unsupported.outcome }}
         run: |
           set -euo pipefail
           test "$LOW_COVERAGE" = "failure"
-          test "$MISSING_SCRIPT" = "failure"
+          test "$MISSING_CONTROL" = "failure"
           test "$UNSUPPORTED" = "failure"
 
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
@@ -181,6 +181,18 @@ jobs:
           set -euo pipefail
           echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
           echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
+
+  # ci.yml con los demás stacks que ya están en main. Python se añade tras su merge.
+  ci-stacks:
+    name: ci.yml (${{ matrix.stack }})
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [node-npm]
+    uses: ./.github/workflows/ci.yml
+    with:
+      config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml
+      working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
   # Capacidad desactivada (SDF-36): solo corre resolve. Si algún control se ejecutase,
   # fallaría, porque esta configuración no define runtime ni gestor de paquetes.

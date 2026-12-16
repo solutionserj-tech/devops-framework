@@ -1,0 +1,4 @@
+# La aplicación no tiene dependencias de ejecución; estas son las herramientas de los controles.
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.7
