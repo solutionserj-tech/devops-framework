@@ -23,12 +23,12 @@ El contrato de cada workflow está en [`docs/contracts/`](docs/contracts/). Las 
 | Ruta | Contenido |
 |------|-----------|
 | `.github/workflows/` | Reusable workflows (planos: GitHub no admite subcarpetas) |
-| `.github/actions/` | Composite Actions (`validate-config`, `setup-runtime`, …) |
+| `.github/actions/` | Composite Actions (`validate-config`, `setup-project`, `check-coverage`, …) |
 | `configs/defaults/` | Defaults de organización, tipos de proyecto y perfiles |
 | `configs/policies/` | Políticas obligatorias (no se pueden debilitar desde un repo) |
 | `configs/schemas/` | Schema de `config.yml` y contratos de eventos |
-| `adapters/` | Runtimes, package managers, seguridad, observabilidad, despliegue y cloud |
-| `scripts/` | Resolver y motores en TypeScript; `dist/` es el bundle versionado |
+| `adapters/` | Seguridad, observabilidad, despliegue y cloud (fases 4 a 6) |
+| `scripts/` | Resolver de `config.yml` en TypeScript; `dist/` es el bundle versionado |
 | `tests/` | Pruebas unitarias, fixtures y self-tests |
 | `docs/` | Plan, ADR, contratos y plantillas de consumidor |
 
@@ -44,16 +44,17 @@ npm run lint:actions   # actionlint, si está instalado (p. ej. winget install r
 
 Si cambias `scripts/src/`, sube también el `scripts/dist/` regenerado: el CI lo comprueba (ADR 0004).
 
-Dónde está cada cosa en `scripts/src/`:
+Dónde está cada cosa:
 
 | Para cambiar… | Archivo |
 |---|---|
-| El orden de la resolución de `config.yml` | `resolver/resolve.ts`; cada etapa, en `resolver/stages/` |
-| Las capas de precedencia | `resolver/stages/layers.ts` |
-| Los mensajes de error del schema | `resolver/schema-messages.ts` |
-| Un comando de los adapters | `adapters/commands/`, registrado en `adapters/cli.ts` |
-| Qué versión o comando se ejecuta | `adapters/plan/` |
-| Anotaciones, outputs y job summary | `shared/` |
+| Los controles de CI y su orden | `.github/workflows/ci.yml` |
+| Un runtime o gestor de paquetes | `.github/actions/setup-project/` |
+| El umbral de coverage | `.github/actions/check-coverage/` |
+| El orden de la resolución de `config.yml` | `scripts/src/resolver/resolve.ts`; cada etapa, en `resolver/stages/` |
+| Las capas de precedencia | `scripts/src/resolver/stages/layers.ts` |
+| Los mensajes de error del schema | `scripts/src/resolver/schema-messages.ts` |
+| Anotaciones, outputs y job summary | `scripts/src/shared/` |
 
 En cada PR corren dos workflows:
 

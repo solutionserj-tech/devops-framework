@@ -44,4 +44,4 @@ describe.each(actions)("$name", ({ name, text, action }) => {
   });
 });
 
-it("hay acciones que revisar", () => expect(actions.length).toBeGreaterThanOrEqual(6));
+it("hay acciones que revisar", () => expect(actions.length).toBeGreaterThanOrEqual(3));

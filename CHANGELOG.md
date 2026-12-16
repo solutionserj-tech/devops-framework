@@ -6,11 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ### Added
 
-- Composite Actions `setup-project` (runtime, gestor de paquetes y dependencias) y `check-coverage`, en YAML sobre las acciones oficiales (ADR 0011). `ci.yml` todavía no las usa.
+- Composite Actions `setup-project` (runtime, gestor de paquetes y dependencias) y `check-coverage`, en YAML sobre las acciones oficiales (ADR 0011).
 
 ### Changed
 
-- `scripts/src` reorganizado en módulos con una sola responsabilidad: etapas del resolver, un archivo por comando de los adapters y código común en `shared/`. Sin cambios de comportamiento.
+- `ci.yml` prepara cada job con `setup-project` y ejecuta directamente los scripts del proyecto. Sus inputs, outputs y jobs no cambian. Si falta un script, el error es ahora el de pnpm.
+- `scripts/src` reorganizado en módulos con una sola responsabilidad. El resolver no cambia de comportamiento.
+
+### Removed
+
+- Composite Actions `setup-runtime`, `setup-package-manager`, `install-dependencies`, `execute-tests` y `execute-build`, sustituidas por `setup-project` y `check-coverage`.
+- Motor `scripts/dist/adapters.cjs` y manifiestos de `adapters/runtimes` y `adapters/package-managers`.
 
 ## [0.1.0] - 2026-12-15
 

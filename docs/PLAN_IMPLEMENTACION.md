@@ -77,8 +77,8 @@
   3. Aplica `configs/policies/`: las políticas obligatorias no se pueden debilitar (D5).
   4. Emite una configuración normalizada en JSON como output.
 - **Composite Action `validate-config`**: hace checkout explícito del repositorio caller, ejecuta el resolver y expone outputs (`config`, `matrix` y, desde la Fase 2, `intent`) **[§05, §14]**.
-- **Composite Actions** `setup-runtime`, `setup-package-manager`, `install-dependencies`, `execute-tests`, `execute-build`, con su contrato de adapter.
-- **Primeros adapters**, `adapters/runtimes/node` y `adapters/package-managers/pnpm`, definidos mediante un manifiesto con los comandos `install`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `build` y `coverage`, y las rutas de caché **[§08.1]**.
+- **Composite Actions** `setup-project` (runtime, gestor de paquetes y dependencias) y `check-coverage`. Sustituyen a las cinco acciones de `v0.1.0` ([ADR 0011](adr/0011-adapters-en-yaml.md)).
+- **Primera combinación soportada**, Node.js con pnpm, en `setup-project`. `ci.yml` ejecuta los scripts `lint`, `test:unit`, `test:integration`, `test:e2e`, `build` y `coverage` del proyecto **[§08.1]**.
 - **Reusable `ci.yml`** con estos jobs: `resolve` → `lint` · `build` · `test-unit` · `test-integration` · `test-e2e` · `coverage`.
   - Cada job es **independiente y condicionado** por la configuración, de modo que cada uno produce un resultado diferenciado **[§13]**.
   - Inputs `config-file`, `runtime` y `package-manager`, como en §6.1.
@@ -379,7 +379,7 @@ Post-MVP. Se prioriza según la demanda.
 
 | Acción | Fase |
 |--------|------|
-| `validate-config`, `setup-runtime`, `setup-package-manager`, `install-dependencies`, `execute-tests`, `execute-build` | 1 |
+| `validate-config`, `setup-project`, `check-coverage` | 1 |
 | `execute-scan` | 4 |
 | `publish-artifact`, `deploy-artifact`, `publish-dora-event` | 5 |
 | `notify` | 7 |
