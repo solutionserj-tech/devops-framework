@@ -13,11 +13,13 @@
  * Códigos de salida: 0 ok · 1 error del proyecto o comando fallido · 2 error interno.
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { Diagnostic } from "../resolver/types";
-import { annotation, escapeData, humanReadable } from "../shared/annotations";
+import { escapeData } from "../shared/annotations";
+import { EXIT, resolveFrameworkRoot, resolveWorkspace, runCli, UsageError } from "../shared/cli";
+import { errorDiagnostic, type Diagnostic } from "../shared/diagnostics";
+import { appendSummary, formatOutputs, printDiagnostic, writeOutputs } from "../shared/github";
+import type { Result } from "../shared/result";
 import {
   checkCoverage,
   planInstall,
@@ -27,35 +29,22 @@ import {
   SUITES,
   type CommandPlan,
   type Context,
-  type Planned,
   type ResolvedConfig,
   type Suite,
 } from "./plan";
 
 const COMMANDS = ["runtime", "package-manager", "install", "test", "build"] as const;
 
-class UsageError extends Error {}
-
 function setOutputs(values: Record<string, string>) {
-  const file = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(values).map(([k, v]) => `${k}=${v}\n`);
-  if (file) appendFileSync(file, lines.join(""));
-  else for (const line of lines) process.stdout.write(line);
-}
-
-function summary(markdown: string) {
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+  if (!writeOutputs(values)) process.stdout.write(formatOutputs(values));
 }
 
 function report(errors: Diagnostic[]): number {
-  for (const e of errors) {
-    console.log(annotation(e));
-    console.error(humanReadable(e));
-  }
-  return 1;
+  for (const e of errors) printDiagnostic(e);
+  return EXIT.failed;
 }
 
-function unwrap<T>(planned: Planned<T>): T | undefined {
+function unwrap<T>(planned: Result<T>): T | undefined {
   if (planned.ok) return planned.value;
   report(planned.errors);
   return undefined;
@@ -69,15 +58,12 @@ function execute(plan: CommandPlan, what: string): number {
   if (res.status === 0) return 0;
   const how = res.error ? `no se pudo ejecutar (${res.error.message})` : `terminó con código ${res.status ?? res.signal}`;
   return report([
-    {
-      severity: "error",
-      path: "",
-      pointer: "",
+    errorDiagnostic({
       keyword: "command",
       title: `Falló ${what}`,
       message: `\`${plan.command}\` ${how}.`,
       hint: "Revisa la salida del paso; el mismo comando se puede reproducir en local.",
-    },
+    }),
   ]);
 }
 
@@ -87,9 +73,8 @@ function capture(command: string, cwd: string): string {
   return res.stdout.trim();
 }
 
-export function main(argv = process.argv.slice(2)): number {
+function main(): number {
   const { values, positionals } = parseArgs({
-    args: argv,
     allowPositionals: true,
     options: {
       "working-directory": { type: "string", default: "." },
@@ -112,8 +97,8 @@ export function main(argv = process.argv.slice(2)): number {
   }
 
   const ctx: Context = {
-    frameworkRoot: path.resolve(values["framework-root"] ?? path.join(__dirname, "..", "..")),
-    workspace: path.resolve(values.workspace ?? process.env.GITHUB_WORKSPACE ?? process.cwd()),
+    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
+    workspace: resolveWorkspace(values.workspace),
     workingDirectory: values["working-directory"]!,
     config,
   };
@@ -168,34 +153,23 @@ export function main(argv = process.argv.slice(2)): number {
       const result = unwrap(checkCoverage(ctx));
       if (!result) return 1;
       const line = `Coverage (${result.metric}): ${result.pct} % · umbral ${result.threshold} %`;
-      summary(`### ${result.pct >= result.threshold ? "✅" : "❌"} ${line}`);
+      appendSummary(`### ${result.pct >= result.threshold ? "✅" : "❌"} ${line}\n`);
       if (result.pct >= result.threshold) {
         console.error(`✔ ${line}`);
         return 0;
       }
       return report([
-        {
-          severity: "error",
+        errorDiagnostic({
           path: "ci.tests.coverage.threshold",
-          pointer: "",
           keyword: "coverage",
           title: "Coverage por debajo del umbral",
           message: `${line}.`,
           hint: `Añade pruebas o ajusta \`ci.tests.coverage.threshold\` en .devops/config.yml. Reporte: ${result.report}.`,
-        },
+        }),
       ]);
     }
   }
   return 2;
 }
 
-if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
-  try {
-    process.exitCode = main();
-  } catch (err) {
-    const internal = !(err instanceof UsageError);
-    console.log(`::error title=${internal ? "Error interno de adapters" : "Uso incorrecto de adapters"}::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    if (internal) console.error(err);
-    process.exitCode = 2;
-  }
-}
+runCli("de adapters", main);

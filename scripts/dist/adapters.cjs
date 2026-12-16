@@ -12,10 +12,6 @@ var __commonJS = (cb, mod) => function __require() {
     throw mod = 0, e;
   }
 };
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
-};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -32,7 +28,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
@@ -111,17 +106,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path4) {
-      const ctrl = callVisitor(key, node, visitor, path4);
+    function visit_(key, node, visitor, path5) {
+      const ctrl = callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visit_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visit_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path4);
+            const ci = visit_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -132,13 +127,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = visit_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = visit_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path4);
+          const cv = visit_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -159,17 +154,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path4) {
-      const ctrl = await callVisitor(key, node, visitor, path4);
+    async function visitAsync_(key, node, visitor, path5) {
+      const ctrl = await callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visitAsync_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visitAsync_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path4);
+            const ci = await visitAsync_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -180,13 +175,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path4);
+          const cv = await visitAsync_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -213,23 +208,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path4) {
+    function callVisitor(key, node, visitor, path5) {
       if (typeof visitor === "function")
-        return visitor(key, node, path4);
+        return visitor(key, node, path5);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path4);
+        return visitor.Map?.(key, node, path5);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path4);
+        return visitor.Seq?.(key, node, path5);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path4);
+        return visitor.Pair?.(key, node, path5);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path4);
+        return visitor.Scalar?.(key, node, path5);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path4);
+        return visitor.Alias?.(key, node, path5);
       return void 0;
     }
-    function replaceNode(key, path4, node) {
-      const parent = path4[path4.length - 1];
+    function replaceNode(key, path5, node) {
+      const parent = path5[path5.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -841,10 +836,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path4, value) {
+    function collectionFromPath(schema, path5, value) {
       let v = value;
-      for (let i = path4.length - 1; i >= 0; --i) {
-        const k = path4[i];
+      for (let i = path5.length - 1; i >= 0; --i) {
+        const k = path5[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -863,7 +858,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path4) => path4 == null || typeof path4 === "object" && !!path4[Symbol.iterator]().next().done;
+    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -893,11 +888,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path4, value) {
-        if (isEmptyPath(path4))
+      addIn(path5, value) {
+        if (isEmptyPath(path5))
           this.add(value);
         else {
-          const [key, ...rest] = path4;
+          const [key, ...rest] = path5;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -911,8 +906,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        const [key, ...rest] = path4;
+      deleteIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -926,8 +921,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        const [key, ...rest] = path4;
+      getIn(path5, keepScalar) {
+        const [key, ...rest] = path5;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -945,8 +940,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path4) {
-        const [key, ...rest] = path4;
+      hasIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -956,8 +951,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        const [key, ...rest] = path4;
+      setIn(path5, value) {
+        const [key, ...rest] = path5;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3472,9 +3467,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path4, value) {
+      addIn(path5, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path4, value);
+          this.contents.addIn(path5, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3549,14 +3544,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        if (Collection.isEmptyPath(path4)) {
+      deleteIn(path5) {
+        if (Collection.isEmptyPath(path5)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path4) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3571,10 +3566,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        if (Collection.isEmptyPath(path4))
+      getIn(path5, keepScalar) {
+        if (Collection.isEmptyPath(path5))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path4, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3585,10 +3580,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path4) {
-        if (Collection.isEmptyPath(path4))
+      hasIn(path5) {
+        if (Collection.isEmptyPath(path5))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path4) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3605,13 +3600,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        if (Collection.isEmptyPath(path4)) {
+      setIn(path5, value) {
+        if (Collection.isEmptyPath(path5)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path4), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path5), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path4, value);
+          this.contents.setIn(path5, value);
         }
       }
       /**
@@ -5572,9 +5567,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path4) => {
+    visit.itemAtPath = (cst, path5) => {
       let item = cst;
-      for (const [field, index] of path4) {
+      for (const [field, index] of path5) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5583,23 +5578,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path4) => {
-      const parent = visit.itemAtPath(cst, path4.slice(0, -1));
-      const field = path4[path4.length - 1][0];
+    visit.parentCollection = (cst, path5) => {
+      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
+      const field = path5[path5.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path4, item, visitor) {
-      let ctrl = visitor(item, path4);
+    function _visit(path5, item, visitor) {
+      let ctrl = visitor(item, path5);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path4.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path5.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5610,10 +5605,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path4);
+            ctrl = ctrl(item, path5);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path4) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
     }
     exports2.visit = visit;
   }
@@ -7365,14 +7360,8 @@ var require_dist = __commonJS({
 });
 
 // scripts/src/adapters/cli.ts
-var cli_exports = {};
-__export(cli_exports, {
-  main: () => main
-});
-module.exports = __toCommonJS(cli_exports);
 var import_node_child_process = require("node:child_process");
-var import_node_fs3 = require("node:fs");
-var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_path4 = __toESM(require("node:path"), 1);
 var import_node_util = require("node:util");
 
 // scripts/src/shared/annotations.ts
@@ -7394,14 +7383,67 @@ function humanReadable(d) {
   return [`${d.severity === "error" ? "\u2716" : "\u26A0"} ${where}  ${d.message}`, d.hint && `    ${d.hint}`].filter(Boolean).join("\n");
 }
 
+// scripts/src/shared/cli.ts
+var import_node_path = __toESM(require("node:path"), 1);
+var EXIT = { ok: 0, failed: 1, internal: 2 };
+var UsageError = class extends Error {
+};
+function resolveFrameworkRoot(option) {
+  return import_node_path.default.resolve(option ?? import_node_path.default.join(__dirname, "..", ".."));
+}
+function resolveWorkspace(option) {
+  return import_node_path.default.resolve(option ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
+}
+function runCli(engine, main2) {
+  try {
+    process.exitCode = main2();
+  } catch (err) {
+    const misused = err instanceof UsageError;
+    const title = `${misused ? "Uso incorrecto" : "Error interno"} ${engine}`;
+    console.log(`::error title=${title}::${escapeData(err instanceof Error ? err.message : String(err))}`);
+    if (!misused) console.error(err);
+    process.exitCode = EXIT.internal;
+  }
+}
+
+// scripts/src/shared/diagnostics.ts
+function errorDiagnostic(fields) {
+  return { severity: "error", path: "", pointer: "", ...fields };
+}
+
+// scripts/src/shared/github.ts
+var import_node_fs = require("node:fs");
+function printDiagnostic(diagnostic) {
+  console.log(annotation(diagnostic));
+  console.error(humanReadable(diagnostic));
+}
+function formatOutputs(values) {
+  return Object.entries(values).map(([name, value]) => `${name}=${value}
+`).join("");
+}
+function writeOutputs(values) {
+  const file = process.env.GITHUB_OUTPUT;
+  if (!file) return false;
+  (0, import_node_fs.appendFileSync)(file, formatOutputs(values));
+  return true;
+}
+function appendSummary(markdown) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (file) (0, import_node_fs.appendFileSync)(file, markdown);
+}
+
 // scripts/src/adapters/plan.ts
 var import_node_crypto = require("node:crypto");
-var import_node_fs2 = require("node:fs");
-var import_node_path2 = __toESM(require("node:path"), 1);
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = __toESM(require("node:path"), 1);
+
+// scripts/src/shared/result.ts
+var succeed = (value) => ({ ok: true, value });
+var fail = (...errors) => ({ ok: false, errors });
 
 // scripts/src/adapters/manifest.ts
-var import_node_fs = require("node:fs");
-var import_node_path = __toESM(require("node:path"), 1);
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = __toESM(require("node:path"), 1);
 var import_yaml = __toESM(require_dist(), 1);
 var TASKS = ["lint", "test:unit", "test:integration", "test:e2e", "coverage", "build"];
 var AdapterError = class extends Error {
@@ -7420,17 +7462,17 @@ var MissingAdapterError = class extends Error {
 var CATEGORY_DIR = { runtime: "runtimes", "package-manager": "package-managers" };
 var CATEGORY_LABEL = { runtime: "runtime", "package-manager": "gestor de paquetes" };
 function listAdapters(frameworkRoot, kind) {
-  const dir = import_node_path.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind]);
-  if (!(0, import_node_fs.existsSync)(dir)) return [];
-  return (0, import_node_fs.readdirSync)(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && (0, import_node_fs.existsSync)(import_node_path.default.join(dir, e.name, "adapter.yml"))).map((e) => e.name).sort();
+  const dir = import_node_path2.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind]);
+  if (!(0, import_node_fs2.existsSync)(dir)) return [];
+  return (0, import_node_fs2.readdirSync)(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && (0, import_node_fs2.existsSync)(import_node_path2.default.join(dir, e.name, "adapter.yml"))).map((e) => e.name).sort();
 }
 function load(frameworkRoot, kind, name) {
-  const file = import_node_path.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind], name, "adapter.yml");
-  if (!/^[a-z0-9-]+$/.test(name) || !(0, import_node_fs.existsSync)(file)) {
+  const file = import_node_path2.default.join(frameworkRoot, "adapters", CATEGORY_DIR[kind], name, "adapter.yml");
+  if (!/^[a-z0-9-]+$/.test(name) || !(0, import_node_fs2.existsSync)(file)) {
     throw new MissingAdapterError(CATEGORY_LABEL[kind], name, listAdapters(frameworkRoot, kind));
   }
-  const data = (0, import_yaml.parse)((0, import_node_fs.readFileSync)(file, "utf8"));
-  const rel = import_node_path.default.relative(frameworkRoot, file).split(import_node_path.default.sep).join("/");
+  const data = (0, import_yaml.parse)((0, import_node_fs2.readFileSync)(file, "utf8"));
+  const rel = import_node_path2.default.relative(frameworkRoot, file).split(import_node_path2.default.sep).join("/");
   const fail2 = (msg) => {
     throw new AdapterError(`${rel}: ${msg}`);
   };
@@ -7475,15 +7517,14 @@ var SUITES = {
 };
 var PM_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]*$/;
 var RUNTIME_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+*\/-]*$/;
-function error(message, hint, path4 = "") {
-  return { severity: "error", path: path4, pointer: "", keyword: "adapter", message, hint, title: "Error de adapter" };
+function error(message, hint, path5 = "") {
+  return errorDiagnostic({ keyword: "adapter", title: "Error de adapter", path: path5, message, hint });
 }
-var fail = (...errors) => ({ ok: false, errors });
 function unitDir(ctx) {
-  return import_node_path2.default.resolve(ctx.workspace, ctx.workingDirectory);
+  return import_node_path3.default.resolve(ctx.workspace, ctx.workingDirectory);
 }
 function display(ctx, file) {
-  return import_node_path2.default.posix.join(ctx.workingDirectory.split(import_node_path2.default.sep).join("/"), file).replace(/^\.\//, "");
+  return import_node_path3.default.posix.join(ctx.workingDirectory.split(import_node_path3.default.sep).join("/"), file).replace(/^\.\//, "");
 }
 function missingAdapter(err, configKey) {
   return error(
@@ -7504,7 +7545,7 @@ function withRuntime(ctx) {
     );
   }
   try {
-    return { ok: true, value: loadRuntime(ctx.frameworkRoot, language) };
+    return succeed(loadRuntime(ctx.frameworkRoot, language));
   } catch (err) {
     if (err instanceof MissingAdapterError) return fail(missingAdapter(err, "runtime.language"));
     throw err;
@@ -7538,7 +7579,7 @@ function withPackageManager(ctx) {
       )
     );
   }
-  return { ok: true, value: adapter };
+  return succeed(adapter);
 }
 function planRuntime(ctx) {
   const adapter = withRuntime(ctx);
@@ -7548,9 +7589,9 @@ function planRuntime(ctx) {
   let versionSource = "config";
   if (!version) {
     for (const file of adapter.value["version-files"]) {
-      const full = import_node_path2.default.join(unitDir(ctx), file);
-      if (!(0, import_node_fs2.existsSync)(full)) continue;
-      const content = (0, import_node_fs2.readFileSync)(full, "utf8").split(/\r?\n/)[0].trim();
+      const full = import_node_path3.default.join(unitDir(ctx), file);
+      if (!(0, import_node_fs3.existsSync)(full)) continue;
+      const content = (0, import_node_fs3.readFileSync)(full, "utf8").split(/\r?\n/)[0].trim();
       if (content) {
         version = content;
         versionSource = display(ctx, file);
@@ -7571,11 +7612,11 @@ function planRuntime(ctx) {
       )
     );
   }
-  return { ok: true, value: { language: name, version, versionSource, setup } };
+  return succeed({ language: name, version, versionSource, setup });
 }
 function readJson(file) {
   try {
-    const data = JSON.parse((0, import_node_fs2.readFileSync)(file, "utf8"));
+    const data = JSON.parse((0, import_node_fs3.readFileSync)(file, "utf8"));
     return typeof data === "object" && data !== null ? data : void 0;
   } catch {
     return void 0;
@@ -7589,7 +7630,7 @@ function planPackageManager(ctx, runnerOs = "Linux") {
   let version = ctx.config.packageManager?.version;
   let versionSource = "config";
   if (!version) {
-    const field = readJson(import_node_path2.default.join(dir, pm["manifest-file"]))?.packageManager;
+    const field = readJson(import_node_path3.default.join(dir, pm["manifest-file"]))?.packageManager;
     const match = typeof field === "string" ? /^([^@]+)@([^+]+)/.exec(field) : null;
     if (match && match[1] === pm.name) {
       version = match[2];
@@ -7610,24 +7651,27 @@ function planPackageManager(ctx, runnerOs = "Linux") {
     );
   }
   let cache;
-  const keyFiles = pm.cache?.["key-files"].map((f) => import_node_path2.default.join(dir, f)) ?? [];
-  if (pm.cache && keyFiles.length && keyFiles.every((f) => (0, import_node_fs2.existsSync)(f))) {
+  const keyFiles = pm.cache?.["key-files"].map((f) => import_node_path3.default.join(dir, f)) ?? [];
+  if (pm.cache && keyFiles.length && keyFiles.every((f) => (0, import_node_fs3.existsSync)(f))) {
     const hash = (0, import_node_crypto.createHash)("sha256");
-    for (const f of keyFiles) hash.update((0, import_node_fs2.readFileSync)(f));
+    for (const f of keyFiles) hash.update((0, import_node_fs3.readFileSync)(f));
     const prefix = `devops-${runnerOs}-${pm.name}-${version}-`;
     cache = { pathCommand: pm.cache["path-command"], key: prefix + hash.digest("hex").slice(0, 32), restoreKey: prefix };
   }
-  return {
-    ok: true,
-    value: { name: pm.name, version, versionSource, setupCommand: pm.setup.replaceAll("{version}", version), cache }
-  };
+  return succeed({
+    name: pm.name,
+    version,
+    versionSource,
+    setupCommand: pm.setup.replaceAll("{version}", version),
+    cache
+  });
 }
 function checkUnit(ctx, pm) {
   const dir = unitDir(ctx);
-  if (!(0, import_node_fs2.existsSync)(dir) || !(0, import_node_fs2.statSync)(dir).isDirectory()) {
+  if (!(0, import_node_fs3.existsSync)(dir) || !(0, import_node_fs3.statSync)(dir).isDirectory()) {
     return error(`No existe el directorio \`${ctx.workingDirectory}\` en el repositorio.`);
   }
-  if (!(0, import_node_fs2.existsSync)(import_node_path2.default.join(dir, pm["manifest-file"]))) {
+  if (!(0, import_node_fs3.existsSync)(import_node_path3.default.join(dir, pm["manifest-file"]))) {
     return error(
       `No se encontr\xF3 \`${display(ctx, pm["manifest-file"])}\`, que necesita ${pm.name}.`,
       "Comprueba `packageManager.name` y la estructura del proyecto en .devops/config.yml."
@@ -7641,7 +7685,7 @@ function planInstall(ctx) {
   const pm = adapter.value;
   const problem = checkUnit(ctx, pm);
   if (problem) return fail(problem);
-  if (!(0, import_node_fs2.existsSync)(import_node_path2.default.join(unitDir(ctx), pm.lockfile))) {
+  if (!(0, import_node_fs3.existsSync)(import_node_path3.default.join(unitDir(ctx), pm.lockfile))) {
     return fail(
       error(
         `Falta \`${display(ctx, pm.lockfile)}\`: el CI instala exactamente lo que fija el lockfile.`,
@@ -7649,7 +7693,7 @@ function planInstall(ctx) {
       )
     );
   }
-  return { ok: true, value: { command: pm.install, cwd: unitDir(ctx) } };
+  return succeed({ command: pm.install, cwd: unitDir(ctx) });
 }
 function planSuite(ctx, suite) {
   const adapter = withPackageManager(ctx);
@@ -7660,7 +7704,7 @@ function planSuite(ctx, suite) {
   const { task, configKey } = SUITES[suite];
   const script = pm.scripts[task];
   const manifestPath = display(ctx, pm["manifest-file"]);
-  const scripts = readJson(import_node_path2.default.join(unitDir(ctx), pm["manifest-file"]))?.scripts;
+  const scripts = readJson(import_node_path3.default.join(unitDir(ctx), pm["manifest-file"]))?.scripts;
   if (typeof scripts !== "object" || scripts === null || typeof scripts[script] !== "string") {
     return fail(
       error(
@@ -7670,7 +7714,7 @@ function planSuite(ctx, suite) {
       )
     );
   }
-  return { ok: true, value: { command: pm["run-script"].replaceAll("{script}", script), cwd: unitDir(ctx) } };
+  return succeed({ command: pm["run-script"].replaceAll("{script}", script), cwd: unitDir(ctx) });
 }
 function checkCoverage(ctx) {
   const adapter = withRuntime(ctx);
@@ -7686,7 +7730,7 @@ function checkCoverage(ctx) {
     );
   }
   const report2 = display(ctx, spec.report);
-  const data = readJson(import_node_path2.default.join(unitDir(ctx), spec.report));
+  const data = readJson(import_node_path3.default.join(unitDir(ctx), spec.report));
   if (!data) {
     return fail(error(`No se encontr\xF3 el reporte de coverage \`${report2}\` (o no es JSON v\xE1lido).`, spec.hint));
   }
@@ -7694,29 +7738,17 @@ function checkCoverage(ctx) {
   if (typeof pct !== "number") {
     return fail(error(`\`${report2}\` no tiene \`total.${spec.metric}.pct\`.`, spec.hint));
   }
-  return { ok: true, value: { metric: spec.metric, pct, threshold, report: report2 } };
+  return succeed({ metric: spec.metric, pct, threshold, report: report2 });
 }
 
 // scripts/src/adapters/cli.ts
 var COMMANDS = ["runtime", "package-manager", "install", "test", "build"];
-var UsageError = class extends Error {
-};
 function setOutputs(values) {
-  const file = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(values).map(([k, v]) => `${k}=${v}
-`);
-  if (file) (0, import_node_fs3.appendFileSync)(file, lines.join(""));
-  else for (const line of lines) process.stdout.write(line);
-}
-function summary(markdown) {
-  if (process.env.GITHUB_STEP_SUMMARY) (0, import_node_fs3.appendFileSync)(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+  if (!writeOutputs(values)) process.stdout.write(formatOutputs(values));
 }
 function report(errors) {
-  for (const e of errors) {
-    console.log(annotation(e));
-    console.error(humanReadable(e));
-  }
-  return 1;
+  for (const e of errors) printDiagnostic(e);
+  return EXIT.failed;
 }
 function unwrap(planned) {
   if (planned.ok) return planned.value;
@@ -7730,15 +7762,12 @@ function execute(plan, what) {
   if (res.status === 0) return 0;
   const how = res.error ? `no se pudo ejecutar (${res.error.message})` : `termin\xF3 con c\xF3digo ${res.status ?? res.signal}`;
   return report([
-    {
-      severity: "error",
-      path: "",
-      pointer: "",
+    errorDiagnostic({
       keyword: "command",
       title: `Fall\xF3 ${what}`,
       message: `\`${plan.command}\` ${how}.`,
       hint: "Revisa la salida del paso; el mismo comando se puede reproducir en local."
-    }
+    })
   ]);
 }
 function capture(command, cwd) {
@@ -7746,9 +7775,8 @@ function capture(command, cwd) {
   if (res.status !== 0) throw new Error(`\`${command}\` fall\xF3: ${res.stderr || res.error?.message || res.status}`);
   return res.stdout.trim();
 }
-function main(argv = process.argv.slice(2)) {
+function main() {
   const { values, positionals } = (0, import_node_util.parseArgs)({
-    args: argv,
     allowPositionals: true,
     options: {
       "working-directory": { type: "string", default: "." },
@@ -7770,8 +7798,8 @@ function main(argv = process.argv.slice(2)) {
     throw new UsageError("DEVOPS_CONFIG no es JSON v\xE1lido: pasa el output `config` de validate-config sin modificar.");
   }
   const ctx = {
-    frameworkRoot: import_node_path3.default.resolve(values["framework-root"] ?? import_node_path3.default.join(__dirname, "..", "..")),
-    workspace: import_node_path3.default.resolve(values.workspace ?? process.env.GITHUB_WORKSPACE ?? process.cwd()),
+    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
+    workspace: resolveWorkspace(values.workspace),
     workingDirectory: values["working-directory"],
     config
   };
@@ -7787,7 +7815,7 @@ function main(argv = process.argv.slice(2)) {
       const plan = unwrap(planPackageManager(ctx, process.env.RUNNER_OS ?? "Linux"));
       if (!plan) return 1;
       console.error(`${plan.name} ${plan.version} (versi\xF3n tomada de: ${plan.versionSource})`);
-      const cwd = import_node_path3.default.resolve(ctx.workspace, ctx.workingDirectory);
+      const cwd = import_node_path4.default.resolve(ctx.workspace, ctx.workingDirectory);
       const status = execute({ command: plan.setupCommand, cwd }, `instalar ${plan.name}`);
       if (status !== 0) return status;
       const outputs = { name: plan.name, version: plan.version, cache: "false" };
@@ -7821,37 +7849,23 @@ function main(argv = process.argv.slice(2)) {
       const result = unwrap(checkCoverage(ctx));
       if (!result) return 1;
       const line = `Coverage (${result.metric}): ${result.pct} % \xB7 umbral ${result.threshold} %`;
-      summary(`### ${result.pct >= result.threshold ? "\u2705" : "\u274C"} ${line}`);
+      appendSummary(`### ${result.pct >= result.threshold ? "\u2705" : "\u274C"} ${line}
+`);
       if (result.pct >= result.threshold) {
         console.error(`\u2714 ${line}`);
         return 0;
       }
       return report([
-        {
-          severity: "error",
+        errorDiagnostic({
           path: "ci.tests.coverage.threshold",
-          pointer: "",
           keyword: "coverage",
           title: "Coverage por debajo del umbral",
           message: `${line}.`,
           hint: `A\xF1ade pruebas o ajusta \`ci.tests.coverage.threshold\` en .devops/config.yml. Reporte: ${result.report}.`
-        }
+        })
       ]);
     }
   }
   return 2;
 }
-if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
-  try {
-    process.exitCode = main();
-  } catch (err) {
-    const internal = !(err instanceof UsageError);
-    console.log(`::error title=${internal ? "Error interno de adapters" : "Uso incorrecto de adapters"}::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    if (internal) console.error(err);
-    process.exitCode = 2;
-  }
-}
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  main
-});
+runCli("de adapters", main);

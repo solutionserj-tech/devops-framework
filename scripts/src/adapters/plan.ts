@@ -6,7 +6,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import type { Diagnostic } from "../resolver/types";
+import { errorDiagnostic, type Diagnostic } from "../shared/diagnostics";
+import { fail, succeed, type Result } from "../shared/result";
 import {
   loadPackageManager,
   loadRuntime,
@@ -23,7 +24,7 @@ export interface ResolvedConfig {
   ci?: { tests?: { coverage?: { threshold?: number } } };
 }
 
-export type Planned<T> = { ok: true; value: T } | { ok: false; errors: Diagnostic[] };
+export type Planned<T> = Result<T>;
 
 export interface Context {
   frameworkRoot: string;
@@ -50,10 +51,8 @@ const PM_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]*$/;
 const RUNTIME_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+*\/-]*$/;
 
 function error(message: string, hint?: string, path = ""): Diagnostic {
-  return { severity: "error", path, pointer: "", keyword: "adapter", message, hint, title: "Error de adapter" };
+  return errorDiagnostic({ keyword: "adapter", title: "Error de adapter", path, message, hint });
 }
-
-const fail = <T>(...errors: Diagnostic[]): Planned<T> => ({ ok: false, errors });
 
 function unitDir(ctx: Context): string {
   return path.resolve(ctx.workspace, ctx.workingDirectory);
@@ -86,7 +85,7 @@ function withRuntime(ctx: Context): Planned<RuntimeAdapter> {
     );
   }
   try {
-    return { ok: true, value: loadRuntime(ctx.frameworkRoot, language) };
+    return succeed(loadRuntime(ctx.frameworkRoot, language));
   } catch (err) {
     if (err instanceof MissingAdapterError) return fail(missingAdapter(err, "runtime.language"));
     throw err;
@@ -121,7 +120,7 @@ function withPackageManager(ctx: Context): Planned<PackageManagerAdapter> {
       ),
     );
   }
-  return { ok: true, value: adapter };
+  return succeed(adapter);
 }
 
 // ── setup-runtime ──────────────────────────────────────────────────────────
@@ -167,7 +166,7 @@ export function planRuntime(ctx: Context): Planned<RuntimePlan> {
       ),
     );
   }
-  return { ok: true, value: { language: name, version, versionSource, setup } };
+  return succeed({ language: name, version, versionSource, setup });
 }
 
 // ── setup-package-manager ──────────────────────────────────────────────────
@@ -230,10 +229,13 @@ export function planPackageManager(ctx: Context, runnerOs = "Linux"): Planned<Pa
     cache = { pathCommand: pm.cache["path-command"], key: prefix + hash.digest("hex").slice(0, 32), restoreKey: prefix };
   }
 
-  return {
-    ok: true,
-    value: { name: pm.name, version, versionSource, setupCommand: pm.setup.replaceAll("{version}", version), cache },
-  };
+  return succeed({
+    name: pm.name,
+    version,
+    versionSource,
+    setupCommand: pm.setup.replaceAll("{version}", version),
+    cache,
+  });
 }
 
 // ── install-dependencies, execute-tests, execute-build ─────────────────────
@@ -272,7 +274,7 @@ export function planInstall(ctx: Context): Planned<CommandPlan> {
       ),
     );
   }
-  return { ok: true, value: { command: pm.install, cwd: unitDir(ctx) } };
+  return succeed({ command: pm.install, cwd: unitDir(ctx) });
 }
 
 export function planSuite(ctx: Context, suite: Suite): Planned<CommandPlan> {
@@ -295,7 +297,7 @@ export function planSuite(ctx: Context, suite: Suite): Planned<CommandPlan> {
       ),
     );
   }
-  return { ok: true, value: { command: pm["run-script"].replaceAll("{script}", script), cwd: unitDir(ctx) } };
+  return succeed({ command: pm["run-script"].replaceAll("{script}", script), cwd: unitDir(ctx) });
 }
 
 // ── coverage ───────────────────────────────────────────────────────────────
@@ -329,5 +331,5 @@ export function checkCoverage(ctx: Context): Planned<CoverageResult> {
   if (typeof pct !== "number") {
     return fail(error(`\`${report}\` no tiene \`total.${spec.metric}.pct\`.`, spec.hint));
   }
-  return { ok: true, value: { metric: spec.metric, pct, threshold, report } };
+  return succeed({ metric: spec.metric, pct, threshold, report });
 }

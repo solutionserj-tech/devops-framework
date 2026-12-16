@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annotation, humanReadable } from "../../../scripts/src/resolver/cli";
+import { annotation, humanReadable } from "../../../scripts/src/shared/annotations";
 
 describe("formato de salida para GitHub Actions", () => {
   const d = {

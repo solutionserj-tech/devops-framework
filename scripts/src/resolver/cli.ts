@@ -11,14 +11,14 @@
  * Códigos de salida: 0 configuración válida · 1 configuración inválida · 2 error interno.
  * En GitHub Actions escribe los outputs `config` y `matrix`, anotaciones y el job summary.
  */
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { resolve } from "./resolve";
-import type { Diagnostic } from "./types";
-import { annotation, escapeData, humanReadable } from "../shared/annotations";
-
-export { annotation, humanReadable };
+import { annotation, humanReadable } from "../shared/annotations";
+import { EXIT, resolveFrameworkRoot, resolveWorkspace, runCli } from "../shared/cli";
+import { errorDiagnostic, type Diagnostic } from "../shared/diagnostics";
+import { appendSummary, printDiagnostic, writeOutputs } from "../shared/github";
 
 function summaryTable(title: string, diagnostics: Diagnostic[]): string {
   const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -41,9 +41,8 @@ function main(): number {
     strict: true,
   });
 
-  const workspace = path.resolve(values.workspace ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
-  // El bundle vive en scripts/dist/: la raíz del framework está dos niveles arriba (ADR 0003).
-  const frameworkRoot = path.resolve(values["framework-root"] ?? path.join(__dirname, "..", ".."));
+  const workspace = resolveWorkspace(values.workspace);
+  const frameworkRoot = resolveFrameworkRoot(values["framework-root"]);
   const configPath = path.resolve(workspace, values.config!);
   const configFile = path.relative(workspace, configPath).split(path.sep).join("/");
 
@@ -54,39 +53,27 @@ function main(): number {
     inputs[pair.slice(0, eq)] = pair.slice(eq + 1);
   }
 
-  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
-  const outputFile = process.env.GITHUB_OUTPUT;
-
   if (!existsSync(configPath)) {
-    const d: Diagnostic = {
-      severity: "error",
-      path: "",
-      pointer: "",
+    const missing = errorDiagnostic({
       keyword: "file",
       message: `No se encontró el archivo de configuración ${configFile}.`,
       hint: "Crea .devops/config.yml en el repositorio o indica otra ruta con el input `config-file`.",
-    };
-    console.log(annotation(d));
-    console.error(humanReadable(d));
-    if (summaryFile) appendFileSync(summaryFile, summaryTable("❌ Configuración no encontrada", [d]));
-    return 1;
+    });
+    printDiagnostic(missing);
+    appendSummary(summaryTable("❌ Configuración no encontrada", [missing]));
+    return EXIT.failed;
   }
 
   const result = resolve({ frameworkRoot, configText: readFileSync(configPath, "utf8"), configFile, inputs });
 
-  for (const w of result.warnings) {
-    console.log(annotation(w));
-    console.error(humanReadable(w));
-  }
+  for (const w of result.warnings) printDiagnostic(w);
 
   if (!result.ok) {
     for (const e of result.errors) console.log(annotation(e));
     console.error(`\nLa configuración no es válida (${result.errors.length} error${result.errors.length === 1 ? "" : "es"}):\n`);
     for (const e of result.errors) console.error(humanReadable(e));
-    if (summaryFile) {
-      appendFileSync(summaryFile, summaryTable(`❌ ${configFile}: configuración inválida`, result.errors));
-    }
-    return 1;
+    appendSummary(summaryTable(`❌ ${configFile}: configuración inválida`, result.errors));
+    return EXIT.failed;
   }
 
   // Las rutas de la matrix son relativas a la raíz del proyecto; se devuelven
@@ -97,12 +84,10 @@ function main(): number {
   }
   const matrix = result.matrix.map((u) => ({ ...u, path: path.posix.join(base, u.path) }));
   const payload = { config: result.config, matrix, sources: result.sources };
-  if (outputFile) {
-    appendFileSync(outputFile, `config=${JSON.stringify(result.config)}\nmatrix=${JSON.stringify(matrix)}\n`);
-  }
+  const written = writeOutputs({ config: JSON.stringify(result.config), matrix: JSON.stringify(matrix) });
   if (values["output-file"]) writeFileSync(values["output-file"], JSON.stringify(payload, null, 2) + "\n");
-  if (summaryFile) {
-    const body = [
+  appendSummary(
+    [
       `### ✅ ${configFile}: configuración resuelta`,
       "",
       "<details><summary>Configuración normalizada</summary>",
@@ -114,21 +99,11 @@ function main(): number {
       "</details>",
       "",
       result.warnings.length ? summaryTable("⚠️ Avisos", result.warnings) : "",
-    ].join("\n");
-    appendFileSync(summaryFile, body);
-  }
-  if (!outputFile && !values["output-file"]) console.log(JSON.stringify(payload, null, 2));
+    ].join("\n"),
+  );
+  if (!written && !values["output-file"]) console.log(JSON.stringify(payload, null, 2));
   else console.error(`✔ ${configFile}: configuración válida.`);
-  return 0;
+  return EXIT.ok;
 }
 
-// Solo se ejecuta como bundle CommonJS; al importarse desde las pruebas (ESM) no hace nada.
-if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
-  try {
-    process.exitCode = main();
-  } catch (err) {
-    console.log(`::error title=Error interno del resolver::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    console.error(err);
-    process.exitCode = 2;
-  }
-}
+runCli("del resolver", main);

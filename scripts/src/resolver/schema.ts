@@ -1,6 +1,7 @@
 import Ajv2020, { type ErrorObject, type ValidateFunction } from "ajv/dist/2020";
 import { formatValue, isPlainObject, joinPath, pointerToSegments } from "./paths";
-import type { Diagnostic, Json, JsonObject } from "./types";
+import type { Diagnostic } from "../shared/diagnostics";
+import type { Json, JsonObject } from "./types";
 
 export interface SchemaValidator {
   schema: JsonObject;

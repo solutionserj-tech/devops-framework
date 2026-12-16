@@ -1,5 +1,5 @@
 /** Formato de diagnósticos para GitHub Actions y para la consola. */
-import type { Diagnostic } from "../resolver/types";
+import type { Diagnostic } from "./diagnostics";
 
 // Escapado de los comandos de workflow de GitHub Actions.
 export const escapeData = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");

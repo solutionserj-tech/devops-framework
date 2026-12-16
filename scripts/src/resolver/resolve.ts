@@ -4,7 +4,8 @@ import { LayeredConfig } from "./merge";
 import { getAt, isPlainObject, splitPath } from "./paths";
 import { describeRequirement, enforcePolicies, findViolations, loadPolicies, type PolicyViolation } from "./policies";
 import { compileSchema, schemaAt, translateErrors, type SchemaIssue, type SchemaValidator } from "./schema";
-import type { Diagnostic, Json, JsonObject, MatrixEntry, Source } from "./types";
+import type { Diagnostic } from "../shared/diagnostics";
+import type { Json, JsonObject, MatrixEntry, Source } from "./types";
 import { parseYamlSource, type YamlSource } from "./yaml-source";
 
 /**
