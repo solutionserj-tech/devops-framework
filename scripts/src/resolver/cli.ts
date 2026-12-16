@@ -11,24 +11,46 @@
  * Códigos de salida: 0 configuración válida · 1 configuración inválida · 2 error interno.
  * En GitHub Actions escribe los outputs `config` y `matrix`, anotaciones y el job summary.
  */
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { resolve } from "./resolve";
-import type { Diagnostic } from "./types";
-import { annotation, escapeData, humanReadable } from "../shared/annotations";
+import { EXIT, resolveFrameworkRoot, resolveWorkspace, runCli } from "../shared/cli";
+import { printDiagnostic, writeOutputs } from "../shared/github";
+import { reportInvalidConfig, reportMissingConfig, summarizeResolved } from "./report";
+import { resolve, type ResolvedProject } from "./resolve";
+import type { MatrixEntry } from "./types";
 
-export { annotation, humanReadable };
-
-function summaryTable(title: string, diagnostics: Diagnostic[]): string {
-  const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
-  const rows = diagnostics.map(
-    (d) => `| ${cell(d.file ? `${d.file}${d.line ? `:${d.line}` : ""}` : "workflow")} | \`${cell(d.path) || "/"}\` | ${cell(d.message)} | ${cell(d.hint)} |`,
-  );
-  return [`### ${title}`, "", "| Ubicación | Clave | Problema | Cómo corregirlo |", "|---|---|---|---|", ...rows, ""].join("\n");
+interface Options {
+  frameworkRoot: string;
+  configPath: string;
+  /** `configPath` relativa al repositorio consumidor, para los mensajes. */
+  configFile: string;
+  inputs: Record<string, string>;
+  workingDirectory: string;
+  outputFile?: string;
 }
 
 function main(): number {
+  const options = readOptions();
+  const { configPath, configFile } = options;
+
+  if (!existsSync(configPath)) {
+    reportMissingConfig(configFile);
+    return EXIT.failed;
+  }
+
+  const result = resolve({ ...options, configText: readFileSync(configPath, "utf8") });
+  result.warnings.forEach(printDiagnostic);
+  if (!result.ok) {
+    reportInvalidConfig(configFile, result.errors);
+    return EXIT.failed;
+  }
+
+  publish({ ...result, matrix: relativeToRepository(result.matrix, options.workingDirectory) }, options);
+  return EXIT.ok;
+}
+
+function readOptions(): Options {
   const { values } = parseArgs({
     options: {
       config: { type: "string", default: ".devops/config.yml" },
@@ -40,95 +62,53 @@ function main(): number {
     },
     strict: true,
   });
+  const workspace = resolveWorkspace(values.workspace);
+  const configPath = path.resolve(workspace, values.config);
+  return {
+    frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
+    configPath,
+    configFile: toPosix(path.relative(workspace, configPath)),
+    inputs: parseInputPairs(values.input),
+    workingDirectory: values["working-directory"],
+    outputFile: values["output-file"],
+  };
+}
 
-  const workspace = path.resolve(values.workspace ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
-  // El bundle vive en scripts/dist/: la raíz del framework está dos niveles arriba (ADR 0003).
-  const frameworkRoot = path.resolve(values["framework-root"] ?? path.join(__dirname, "..", ".."));
-  const configPath = path.resolve(workspace, values.config!);
-  const configFile = path.relative(workspace, configPath).split(path.sep).join("/");
-
+function parseInputPairs(pairs: readonly string[]): Record<string, string> {
   const inputs: Record<string, string> = {};
-  for (const pair of values.input ?? []) {
-    const eq = pair.indexOf("=");
-    if (eq <= 0) throw new Error(`--input debe tener la forma nombre=valor; se recibió "${pair}".`);
-    inputs[pair.slice(0, eq)] = pair.slice(eq + 1);
+  for (const pair of pairs) {
+    const separator = pair.indexOf("=");
+    if (separator <= 0) throw new Error(`--input debe tener la forma nombre=valor; se recibió "${pair}".`);
+    inputs[pair.slice(0, separator)] = pair.slice(separator + 1);
   }
+  return inputs;
+}
 
-  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
-  const outputFile = process.env.GITHUB_OUTPUT;
-
-  if (!existsSync(configPath)) {
-    const d: Diagnostic = {
-      severity: "error",
-      path: "",
-      pointer: "",
-      keyword: "file",
-      message: `No se encontró el archivo de configuración ${configFile}.`,
-      hint: "Crea .devops/config.yml en el repositorio o indica otra ruta con el input `config-file`.",
-    };
-    console.log(annotation(d));
-    console.error(humanReadable(d));
-    if (summaryFile) appendFileSync(summaryFile, summaryTable("❌ Configuración no encontrada", [d]));
-    return 1;
-  }
-
-  const result = resolve({ frameworkRoot, configText: readFileSync(configPath, "utf8"), configFile, inputs });
-
-  for (const w of result.warnings) {
-    console.log(annotation(w));
-    console.error(humanReadable(w));
-  }
-
-  if (!result.ok) {
-    for (const e of result.errors) console.log(annotation(e));
-    console.error(`\nLa configuración no es válida (${result.errors.length} error${result.errors.length === 1 ? "" : "es"}):\n`);
-    for (const e of result.errors) console.error(humanReadable(e));
-    if (summaryFile) {
-      appendFileSync(summaryFile, summaryTable(`❌ ${configFile}: configuración inválida`, result.errors));
-    }
-    return 1;
-  }
-
-  // Las rutas de la matrix son relativas a la raíz del proyecto; se devuelven
-  // relativas a la raíz del repositorio para que los jobs las usen directamente.
-  const base = path.posix.normalize(values["working-directory"]!.split(path.sep).join("/"));
+/**
+ * Las rutas de la matrix son relativas a la raíz del proyecto; se devuelven
+ * relativas a la raíz del repositorio para que los jobs las usen directamente.
+ */
+function relativeToRepository(matrix: MatrixEntry[], workingDirectory: string): MatrixEntry[] {
+  const base = path.posix.normalize(toPosix(workingDirectory));
   if (base.startsWith("../") || path.posix.isAbsolute(base)) {
-    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibió "${values["working-directory"]}".`);
+    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibió "${workingDirectory}".`);
   }
-  const matrix = result.matrix.map((u) => ({ ...u, path: path.posix.join(base, u.path) }));
-  const payload = { config: result.config, matrix, sources: result.sources };
-  if (outputFile) {
-    appendFileSync(outputFile, `config=${JSON.stringify(result.config)}\nmatrix=${JSON.stringify(matrix)}\n`);
-  }
-  if (values["output-file"]) writeFileSync(values["output-file"], JSON.stringify(payload, null, 2) + "\n");
-  if (summaryFile) {
-    const body = [
-      `### ✅ ${configFile}: configuración resuelta`,
-      "",
-      "<details><summary>Configuración normalizada</summary>",
-      "",
-      "```json",
-      JSON.stringify(result.config, null, 2),
-      "```",
-      "",
-      "</details>",
-      "",
-      result.warnings.length ? summaryTable("⚠️ Avisos", result.warnings) : "",
-    ].join("\n");
-    appendFileSync(summaryFile, body);
-  }
-  if (!outputFile && !values["output-file"]) console.log(JSON.stringify(payload, null, 2));
-  else console.error(`✔ ${configFile}: configuración válida.`);
-  return 0;
+  return matrix.map((unit) => ({ ...unit, path: path.posix.join(base, unit.path) }));
 }
 
-// Solo se ejecuta como bundle CommonJS; al importarse desde las pruebas (ESM) no hace nada.
-if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
-  try {
-    process.exitCode = main();
-  } catch (err) {
-    console.log(`::error title=Error interno del resolver::${escapeData(err instanceof Error ? err.message : String(err))}`);
-    console.error(err);
-    process.exitCode = 2;
-  }
+/** Entrega el resultado al runner y al archivo pedido; en local, sin ninguno de los dos, lo imprime. */
+function publish(project: ResolvedProject, { configFile, outputFile }: Options): void {
+  const { config, matrix, sources } = project;
+  const json = JSON.stringify({ config, matrix, sources }, null, 2);
+
+  const inActions = writeOutputs({ config: JSON.stringify(config), matrix: JSON.stringify(matrix) });
+  if (outputFile) writeFileSync(outputFile, `${json}\n`);
+  summarizeResolved(configFile, project);
+
+  if (inActions || outputFile) console.error(`✔ ${configFile}: configuración válida.`);
+  else console.log(json);
 }
+
+const toPosix = (file: string): string => file.split(path.sep).join("/");
+
+runCli("del resolver", main);

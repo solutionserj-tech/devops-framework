@@ -1,5 +1,6 @@
 import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from "yaml";
-import type { Diagnostic, Json } from "./types";
+import { errorDiagnostic, type Diagnostic } from "../shared/diagnostics";
+import type { Json, JsonObject } from "./types";
 
 export interface Position {
   line: number;
@@ -19,23 +20,23 @@ export interface YamlSource {
   locate(segments: readonly string[]): Position | undefined;
 }
 
+/** Documento cuyo contenido ya se comprobó que es un objeto. */
+export type YamlObject = YamlSource & { data: JsonObject };
+
 export function parseYamlSource(text: string, file: string): YamlSource {
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { lineCounter, uniqueKeys: true });
 
   const errors: Diagnostic[] = doc.errors.map((e) => {
     const pos = e.linePos?.[0];
-    return {
-      severity: "error",
-      path: "",
-      pointer: "",
+    return errorDiagnostic({
       keyword: "yaml",
       message: `YAML inválido: ${e.message.split("\n")[0]}`,
       hint: "Revisa la indentación (solo espacios), los dos puntos tras cada clave y las comillas.",
       file,
       line: pos?.line,
       col: pos?.col,
-    };
+    });
   });
 
   const toPosition = (offset: number | undefined): Position | undefined =>

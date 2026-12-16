@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/src` reorganizado en módulos con una sola responsabilidad: etapas del resolver, un archivo por comando de los adapters y código común en `shared/`. Sin cambios de comportamiento.
+
 ## [0.1.0] - 2026-12-15
 
 Primera versión: CI centralizado para proyectos Node.js con pnpm. En `0.x`, una versión menor puede incluir cambios incompatibles; fija la versión exacta (`@v0.1.0`). El tag `@v1` llegará con `v1.0.0`.
