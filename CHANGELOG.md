@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+### Added
+
+- `setup-project` prepara proyectos Node.js con npm: `npm ci`, caché y versión de npm configurable (SDF-40).
+
 ## [0.3.0] - 2026-12-16
 
 Perfiles y estrategias de ramas. `framework.profile`, que hasta ahora se aceptaba sin efecto, pasa a decidir qué capacidades están activas: revisa el tuyo si lo tenías configurado.

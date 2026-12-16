@@ -63,7 +63,7 @@ Con `workflows.ci: false`, o con un [perfil](../profiles.md) sin CI, solo corre 
 
 ## Requisitos del proyecto
 
-Combinaciones disponibles: Node.js con pnpm. El `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml`). Las versiones se eligen como indica [`setup-project`](../../.github/actions/setup-project/README.md).
+Combinaciones disponibles: Node.js con pnpm o npm. El `package.json` de cada unidad define los scripts de los controles activos: `lint`, `build`, `test:unit`, `test:integration`, `test:e2e` y `coverage`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul). Hay que subir el lockfile (`pnpm-lock.yaml` o `package-lock.json`). Las versiones se eligen como indica [`setup-project`](../../.github/actions/setup-project/README.md).
 
 ## Concurrencia
 

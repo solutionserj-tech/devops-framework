@@ -70,15 +70,22 @@ jobs:
             test "$INTENT" = "$EXPECTED_INTENT"    # github-flow
           fi
 
-  # Las acciones de CI sobre el proyecto fixture node-pnpm. El nombre es un check
-  # obligatorio del ruleset de main: si cambia, hay que actualizarlo allí.
+  # Las acciones de CI sobre un proyecto fixture por stack. "acciones de CI (node-pnpm)"
+  # es un check obligatorio del ruleset de main: si cambia, hay que actualizarlo allí.
   ci-actions:
-    name: acciones de CI (node-pnpm)
+    name: acciones de CI (${{ matrix.stack }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Las versiones esperadas salen de .nvmrc y del campo packageManager.
+          - { stack: node-pnpm, manager: pnpm, manager-version: 10.12.1 }
+          - { stack: node-npm, manager: npm, manager-version: 10.9.2 }
     defaults:
       run:
-        working-directory: tests/fixtures/projects/node-pnpm
+        working-directory: tests/fixtures/projects/${{ matrix.stack }}
     steps:
       - name: Checkout del framework
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,21 +95,24 @@ jobs:
       - id: config
         uses: ./.github/actions/validate-config
         with:
-          config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+          config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml
           checkout: "false"
 
       - id: project
         uses: ./.github/actions/setup-project
         with:
           config: ${{ steps.config.outputs.config }}
-          working-directory: tests/fixtures/projects/node-pnpm
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
       - name: Comprobar versiones
         shell: bash
+        env:
+          MANAGER: ${{ matrix.manager }}
+          MANAGER_VERSION: ${{ matrix.manager-version }}
         run: |
           set -euo pipefail
-          test "$(node --version)" = "v22.11.0"    # de .nvmrc
-          test "$(pnpm --version)" = "10.12.1"     # del campo packageManager
+          test "$(node --version)" = "v22.11.0"
+          test "$("$MANAGER" --version)" = "$MANAGER_VERSION"
 
       - run: ${{ steps.project.outputs.run }} lint
       - run: ${{ steps.project.outputs.run }} test:unit
@@ -112,7 +122,7 @@ jobs:
       - uses: ./.github/actions/check-coverage
         with:
           threshold: ${{ fromJSON(steps.config.outputs.config).ci.tests.coverage.threshold }}
-          working-directory: tests/fixtures/projects/node-pnpm
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
       # Lo que debe fallar: coverage bajo el umbral, script ausente y runtime sin soporte.
       - id: low-coverage
@@ -120,7 +130,7 @@ jobs:
         uses: ./.github/actions/check-coverage
         with:
           threshold: "99"
-          working-directory: tests/fixtures/projects/node-pnpm
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
       - id: missing-script
         continue-on-error: true
@@ -130,8 +140,8 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/setup-project
         with:
-          config: '{"runtime":{"language":"java"},"packageManager":{"name":"maven"}}'
-          working-directory: tests/fixtures/projects/node-pnpm
+          config: '{"runtime":{"language":"ruby"},"packageManager":{"name":"bundler"}}'
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
 
       - name: Comprobar los fallos esperados
         shell: bash

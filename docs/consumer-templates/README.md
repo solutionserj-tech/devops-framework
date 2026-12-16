@@ -23,7 +23,7 @@ Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos
 2. **Edita `.devops/config.yml`**: nombre y tipo del proyecto, y `runtime` y `packageManager`. El resto (lint, build, tests, coverage al 80 %…) lo aportan los defaults de la organización, del tipo de proyecto y del perfil. Cualquier clave se puede fijar explícitamente; el esquema está en `configs/schemas/config.v1.schema.json`.
 3. **Ajusta las ramas** de `on:` en los workflows a las de tu repositorio. No añadas pasos ni jobs propios. Si no trabajas con `main` y ramas de trabajo, elige también tu [estrategia de ramas](../branching.md).
 4. **Define los scripts** de los controles activos en `package.json`: `lint`, `build`, `test:unit` y `coverage` con los defaults; también `test:integration` en un `backend`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul; con Jest, `--coverageReporters=json-summary`).
-5. **Sube el lockfile** (`pnpm-lock.yaml`).
+5. **Sube el lockfile** (`pnpm-lock.yaml`, o `package-lock.json` con npm).
 
 El framework es público (ADR 0002): cualquier repositorio lo puede usar sin tokens ni configuración. Solo si tu repositorio u organización restringe las acciones permitidas (*Allow select actions*), añade `solutionserj-tech/devops-framework/*`.
 

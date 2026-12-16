@@ -29,40 +29,62 @@ runs:
       env:
         STACK: ${{ fromJSON(inputs.config).runtime.language }}/${{ fromJSON(inputs.config).packageManager.name }}
         CONFIG_NODE: ${{ fromJSON(inputs.config).runtime.version }}
-        CONFIG_PNPM: ${{ fromJSON(inputs.config).packageManager.version }}
+        CONFIG_MANAGER: ${{ fromJSON(inputs.config).packageManager.version }}
       run: |
         set -euo pipefail
         fail() { echo "::error title=setup-project::$1"; exit 1; }
 
-        [ "$STACK" = "node/pnpm" ] ||
-          fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm. Revisa runtime.language y packageManager.name en .devops/config.yml."
+        manager="${STACK#*/}"
+        case "$STACK" in
+          node/pnpm) lockfile=pnpm-lock.yaml default_manager=10 ;;
+          node/npm) lockfile=package-lock.json default_manager="" ;; # la incluida en Node
+          *) fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm, node/npm. Revisa runtime.language y packageManager.name en .devops/config.yml." ;;
+        esac
         [ -f package.json ] || fail "No se encontró package.json en $PWD."
-        [ -f pnpm-lock.yaml ] || fail "Falta pnpm-lock.yaml en $PWD. Ejecuta pnpm install en local y sube el archivo al repositorio."
+        [ -f "$lockfile" ] || fail "Falta $lockfile en $PWD. Ejecuta $manager install en local y sube el archivo al repositorio."
 
         # Prioridad: configuración > archivos del proyecto > versión por defecto.
         project_node="$(cat .nvmrc .node-version 2>/dev/null | grep -m1 '[^[:space:]]' | tr -d '[:space:]' || true)"
-        project_pnpm="$(node -p "/^pnpm@([^+]+)/.exec(require('./package.json').packageManager)?.[1] ?? ''")"
+        project_manager="$(MANAGER="$manager" node -p "const [name, version] = (require('./package.json').packageManager ?? '').split(/[@+]/); name === process.env.MANAGER && version || ''")"
         {
           echo "node=${CONFIG_NODE:-${project_node:-22}}"
-          echo "pnpm=${CONFIG_PNPM:-${project_pnpm:-10}}"
-          echo "run=pnpm run"
+          echo "manager=$manager"
+          echo "manager-version=${CONFIG_MANAGER:-${project_manager:-$default_manager}}"
+          echo "lockfile=$lockfile"
+          echo "run=$manager run"
         } >> "$GITHUB_OUTPUT"
 
     # Antes que Node: setup-node necesita pnpm para localizar su caché.
-    - name: pnpm ${{ steps.plan.outputs.pnpm }}
+    - name: pnpm ${{ steps.plan.outputs.manager-version }}
+      if: steps.plan.outputs.manager == 'pnpm'
       shell: bash
       env:
-        VERSION: ${{ steps.plan.outputs.pnpm }}
+        VERSION: ${{ steps.plan.outputs.manager-version }}
       run: npm install --global "pnpm@$VERSION"
 
     - name: Node.js ${{ steps.plan.outputs.node }}
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ steps.plan.outputs.node }}
-        cache: pnpm
-        cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+        cache: ${{ steps.plan.outputs.manager }}
+        cache-dependency-path: ${{ inputs.working-directory }}/${{ steps.plan.outputs.lockfile }}
 
-    - name: Instalar dependencias
+    # Después de Node, que trae su propio npm: solo si el proyecto pide otra versión.
+    - name: npm ${{ steps.plan.outputs.manager-version }}
+      if: steps.plan.outputs.manager == 'npm' && steps.plan.outputs.manager-version != ''
+      shell: bash
+      env:
+        VERSION: ${{ steps.plan.outputs.manager-version }}
+      run: npm install --global "npm@$VERSION"
+
+    - name: Instalar dependencias (pnpm)
+      if: steps.plan.outputs.manager == 'pnpm'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: pnpm install --frozen-lockfile
+
+    - name: Instalar dependencias (npm)
+      if: steps.plan.outputs.manager == 'npm'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci

@@ -27,15 +27,16 @@ Prepara un proyecto para ejecutar sus controles: instala el runtime, el gestor d
 
 | Output | Contenido |
 |---|---|
-| `run` | Comando que ejecuta un script del proyecto, p. ej. `pnpm run`. |
+| `run` | Comando que ejecuta un script del proyecto, p. ej. `pnpm run` o `npm run`. |
 
 ## Combinaciones disponibles
 
 | Runtime | Gestor | Versión del runtime | Versión del gestor |
 |---|---|---|---|
 | `node` | `pnpm` | `runtime.version` > `.nvmrc` > `.node-version` > `22` | `packageManager.version` > campo `packageManager` de `package.json` > `10` |
+| `node` | `npm` | Igual que con `pnpm` | `packageManager.version` > campo `packageManager` de `package.json` > la incluida en Node.js |
 
-Cualquier otra combinación falla e indica cuáles están disponibles. El proyecto necesita `package.json` y `pnpm-lock.yaml`.
+Cualquier otra combinación falla e indica cuáles están disponibles. El proyecto necesita `package.json` y el lockfile de su gestor (`pnpm-lock.yaml` o `package-lock.json`).
 
 ## Añadir un runtime o gestor
 

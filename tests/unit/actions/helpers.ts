@@ -5,15 +5,15 @@ import path from "node:path";
 import { parse } from "yaml";
 import { repoRoot } from "../resolver/helpers";
 
-export const fixtureProject = path.join(repoRoot, "tests", "fixtures", "projects", "node-pnpm");
+const fixtures = path.join(repoRoot, "tests", "fixtures", "projects");
 
 /**
- * Copia el proyecto fixture a un directorio temporal. `files` añade o sobrescribe
+ * Copia un proyecto fixture a un directorio temporal. `files` añade o sobrescribe
  * archivos; un valor null los borra.
  */
-export function project(files: Record<string, string | null> = {}): string {
+export function project(files: Record<string, string | null> = {}, fixture = "node-pnpm"): string {
   const dir = mkdtempSync(path.join(tmpdir(), "project-"));
-  cpSync(fixtureProject, dir, { recursive: true });
+  cpSync(path.join(fixtures, fixture), dir, { recursive: true });
   for (const [rel, content] of Object.entries(files)) {
     const full = path.join(dir, rel);
     if (content === null) rmSync(full, { force: true });
