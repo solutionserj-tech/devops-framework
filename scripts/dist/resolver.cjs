@@ -8855,8 +8855,8 @@ var require_dataType = __commonJS({
       const coerceTo = coerceToTypes(types, opts.coerceTypes);
       const checkTypes = types.length > 0 && !(coerceTo.length === 0 && types.length === 1 && (0, applicability_1.schemaHasRulesForType)(it, types[0]));
       if (checkTypes) {
-        const wrongType = checkDataTypes(types, data, opts.strictNumbers, DataType.Wrong);
-        gen.if(wrongType, () => {
+        const wrongType2 = checkDataTypes(types, data, opts.strictNumbers, DataType.Wrong);
+        gen.if(wrongType2, () => {
           if (coerceTo.length)
             coerceData(it, types, coerceTo);
           else
@@ -12729,11 +12729,11 @@ var require_uniqueItems = __commonJS({
         }
         function loopN(i, j) {
           const item = gen.name("item");
-          const wrongType = (0, dataType_1.checkDataTypes)(itemTypes, item, it.opts.strictNumbers, dataType_1.DataType.Wrong);
+          const wrongType2 = (0, dataType_1.checkDataTypes)(itemTypes, item, it.opts.strictNumbers, dataType_1.DataType.Wrong);
           const indices = gen.const("indices", (0, codegen_1._)`{}`);
           gen.for((0, codegen_1._)`;${i}--;`, () => {
             gen.let(item, (0, codegen_1._)`${data}[${i}]`);
-            gen.if(wrongType, (0, codegen_1._)`continue`);
+            gen.if(wrongType2, (0, codegen_1._)`continue`);
             if (itemTypes.length > 1)
               gen.if((0, codegen_1._)`typeof ${item} == "string"`, (0, codegen_1._)`${item} += "_"`);
             gen.if((0, codegen_1._)`typeof ${indices}[${item}] == "number"`, () => {
@@ -15086,6 +15086,8 @@ function schemaAt(root, segments) {
   }
   return node;
 }
+
+// scripts/src/resolver/suggest.ts
 function levenshtein(a, b) {
   const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -15107,7 +15109,9 @@ function suggest(value, candidates) {
   }
   return best && best.d <= Math.max(2, Math.floor(best.c.length / 3)) ? best.c : void 0;
 }
-var typeNames = {
+
+// scripts/src/resolver/schema-messages.ts
+var TYPE_NAMES = {
   string: "texto",
   number: "n\xFAmero",
   integer: "entero",
@@ -15116,93 +15120,102 @@ var typeNames = {
   array: "lista",
   null: "vac\xEDo"
 };
+var typeName = (type) => TYPE_NAMES[type] ?? type;
 function jsonType(value) {
   if (value === null) return "null";
   if (Array.isArray(value)) return "array";
   return typeof value;
 }
+var quotePath = (segments) => segments.length ? `\`${joinPath(segments)}\`` : "la ra\xEDz del archivo";
+var descriptionAt = (root, segments) => schemaAt(root, segments)?.description;
+var missingKey = (error, at, root) => {
+  const missing = [...at, String(error.params.missingProperty)];
+  return { message: `Falta la clave obligatoria \`${joinPath(missing)}\`.`, hint: descriptionAt(root, missing) };
+};
+var unknownKey = (error, at, root) => {
+  const key = String(error.params.additionalProperty);
+  const segments = [...at, key];
+  const allowed = Object.keys(schemaAt(root, at)?.properties ?? {});
+  const guess = suggest(key, allowed);
+  return {
+    segments,
+    message: `Clave desconocida \`${joinPath(segments)}\`.`,
+    hint: `${guess ? `\xBFQuisiste decir \`${guess}\`? ` : ""}Claves permitidas en ${quotePath(at)}: ${allowed.join(", ")}.`
+  };
+};
+var valueNotAllowed = (error, at) => {
+  const allowed = error.params.allowedValues.map(String);
+  const guess = typeof error.data === "string" ? suggest(error.data, allowed) : void 0;
+  return {
+    message: `Valor no permitido en ${quotePath(at)}: ${formatValue(error.data)}.`,
+    hint: `${guess ? `\xBFQuisiste decir "${guess}"? ` : ""}Valores permitidos: ${allowed.join(", ")}.`
+  };
+};
+var wrongType = (error, at) => {
+  const expected = String(error.params.type);
+  const received = jsonType(error.data);
+  const needsQuotes = expected === "string" && (received === "number" || received === "boolean");
+  return {
+    message: `${quotePath(at)} debe ser ${typeName(expected)}; se recibi\xF3 ${typeName(received)} (${formatValue(error.data)}).`,
+    hint: needsQuotes ? `Escr\xEDbelo entre comillas: "${String(error.data)}".` : void 0
+  };
+};
+var wrongFormat = (error, at, root) => ({
+  message: `${quotePath(at)} no tiene el formato esperado: ${formatValue(error.data)}.`,
+  hint: descriptionAt(root, at) ?? `Formato: ${String(error.params.pattern)}`
+});
+var outOfRange = (error, at) => ({
+  message: `${quotePath(at)} debe ser ${String(error.params.comparison)} ${String(error.params.limit)}; se recibi\xF3 ${formatValue(error.data)}.`
+});
+var forbiddenKey = (error, at, root) => {
+  const forbidden = error.schema?.required;
+  const present = Object.keys(isPlainObject(error.data) ? error.data : {});
+  const key = present.find((k) => Array.isArray(forbidden) && forbidden.includes(k));
+  const segments = key === void 0 ? at : [...at, key];
+  return {
+    segments,
+    message: `${quotePath(segments)} no est\xE1 permitido con esta configuraci\xF3n.`,
+    hint: descriptionAt(root, segments)
+  };
+};
+var genericError = (error, at) => ({
+  message: `${quotePath(at)}: ${error.message ?? "valor no v\xE1lido"}.`
+});
+var TRANSLATORS = /* @__PURE__ */ new Map([
+  ["required", missingKey],
+  ["additionalProperties", unknownKey],
+  ["enum", valueNotAllowed],
+  ["type", wrongType],
+  ["pattern", wrongFormat],
+  ["minimum", outOfRange],
+  ["maximum", outOfRange],
+  ["exclusiveMinimum", outOfRange],
+  ["exclusiveMaximum", outOfRange],
+  ["not", forbiddenKey]
+]);
+function translateError(error, root) {
+  const at = pointerToSegments(error.instancePath);
+  const translate = TRANSLATORS.get(error.keyword) ?? genericError;
+  const { message, hint, segments = at } = translate(error, at, root);
+  return {
+    severity: "error",
+    path: joinPath(segments),
+    pointer: error.instancePath,
+    keyword: error.keyword,
+    message,
+    hint,
+    segments
+  };
+}
 function translateErrors(errors, root) {
-  const issues = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const e of errors) {
-    if (e.keyword === "if") continue;
-    const base = pointerToSegments(e.instancePath);
-    let segments = base;
-    let message;
-    let hint;
-    const at = (segs) => segs.length ? `\`${joinPath(segs)}\`` : "la ra\xEDz del archivo";
-    switch (e.keyword) {
-      case "required": {
-        const missing = String(e.params.missingProperty);
-        segments = base;
-        message = `Falta la clave obligatoria \`${joinPath([...base, missing])}\`.`;
-        hint = schemaAt(root, [...base, missing])?.description;
-        break;
-      }
-      case "additionalProperties": {
-        const extra = String(e.params.additionalProperty);
-        segments = [...base, extra];
-        const allowed = Object.keys(schemaAt(root, base)?.properties ?? {});
-        const guess = suggest(extra, allowed);
-        message = `Clave desconocida \`${joinPath(segments)}\`.`;
-        hint = `${guess ? `\xBFQuisiste decir \`${guess}\`? ` : ""}Claves permitidas en ${at(base)}: ${allowed.join(", ")}.`;
-        break;
-      }
-      case "enum": {
-        const allowed = e.params.allowedValues.map(String);
-        const guess = typeof e.data === "string" ? suggest(e.data, allowed) : void 0;
-        message = `Valor no permitido en ${at(base)}: ${formatValue(e.data)}.`;
-        hint = `${guess ? `\xBFQuisiste decir "${guess}"? ` : ""}Valores permitidos: ${allowed.join(", ")}.`;
-        break;
-      }
-      case "type": {
-        const expected = String(e.params.type);
-        const received = jsonType(e.data);
-        message = `${at(base)} debe ser ${typeNames[expected] ?? expected}; se recibi\xF3 ${typeNames[received] ?? received} (${formatValue(e.data)}).`;
-        if (expected === "string" && (received === "number" || received === "boolean")) {
-          hint = `Escr\xEDbelo entre comillas: "${String(e.data)}".`;
-        }
-        break;
-      }
-      case "pattern": {
-        message = `${at(base)} no tiene el formato esperado: ${formatValue(e.data)}.`;
-        hint = schemaAt(root, base)?.description ?? `Formato: ${String(e.params.pattern)}`;
-        break;
-      }
-      case "minimum":
-      case "maximum":
-      case "exclusiveMinimum":
-      case "exclusiveMaximum": {
-        message = `${at(base)} debe ser ${String(e.params.comparison)} ${String(e.params.limit)}; se recibi\xF3 ${formatValue(e.data)}.`;
-        break;
-      }
-      case "not": {
-        const forbidden = Object.keys(isPlainObject(e.data) ? e.data : {}).filter((k) => {
-          const notSchema = e.schema?.required;
-          return Array.isArray(notSchema) && notSchema.includes(k);
-        });
-        segments = forbidden.length ? [...base, forbidden[0]] : base;
-        message = `${at(segments)} no est\xE1 permitido con esta configuraci\xF3n.`;
-        hint = schemaAt(root, segments)?.description;
-        break;
-      }
-      default:
-        message = `${at(base)}: ${e.message ?? "valor no v\xE1lido"}.`;
-    }
-    const key = `${e.keyword}|${joinPath(segments)}|${message}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    issues.push({
-      severity: "error",
-      path: joinPath(segments),
-      pointer: e.instancePath,
-      keyword: e.keyword,
-      message,
-      hint,
-      segments
-    });
+  const unique = /* @__PURE__ */ new Map();
+  for (const error of errors) {
+    if (error.keyword === "if") continue;
+    const issue = translateError(error, root);
+    const key = `${issue.keyword}|${issue.path}|${issue.message}`;
+    if (!unique.has(key)) unique.set(key, issue);
   }
-  return issues;
+  return [...unique.values()];
 }
 
 // scripts/src/resolver/resolve.ts
