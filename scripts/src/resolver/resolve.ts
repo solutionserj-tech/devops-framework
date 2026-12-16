@@ -3,6 +3,7 @@ import type { Diagnostic } from "../shared/diagnostics";
 import { locateByOrigin } from "./locate";
 import { loadPolicies } from "./policies";
 import { loadConfigSchema } from "./schema";
+import { findUnavailableCapabilities } from "./stages/capabilities";
 import { enforceAndCheck } from "./stages/checks";
 import { parseInputs, type WorkflowInputs } from "./stages/inputs";
 import { applyLayers } from "./stages/layers";
@@ -53,11 +54,12 @@ export function resolve({ frameworkRoot, configText, configFile, inputs = {} }: 
   if (issues.length) return invalid(issues.map((issue) => locateByOrigin(issue, layers)));
 
   const config = layers.config.value;
+  const warnings = [...findMatrixWarnings(config), ...findUnavailableCapabilities(config, frameworkRoot)];
   return {
     ok: true,
     config,
     matrix: buildMatrix(config),
     sources: layers.config.sources(),
-    warnings: findMatrixWarnings(config).map((issue) => locateByOrigin(issue, layers)),
+    warnings: warnings.map((issue) => locateByOrigin(issue, layers)),
   };
 }

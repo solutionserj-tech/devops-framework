@@ -1,4 +1,1 @@
-# Defaults para project.type: frontend. SDF-33 (Fase 2) los completa.
-ci:
-  tests:
-    integration: { enabled: false, required: false }
+# Defaults para project.type: frontend. Por ahora, los mismos que la organización.

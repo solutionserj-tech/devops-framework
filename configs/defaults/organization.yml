@@ -1,12 +1,25 @@
 # Defaults de la organización: capa de menor prioridad (§05).
-# Orden: organization < project-type < .devops/config.yml < inputs del workflow.
+# Orden: organization < project-type < perfil < .devops/config.yml < inputs del workflow.
 # Los controles obligatorios no se definen aquí sino en configs/policies/ (ADR 0005).
-# Fase 1: base mínima. SDF-33 (Fase 2) la completa.
 project:
   structure: single
 framework:
   version: "v1"
   profile: basic
+# Todo desactivado: cada perfil (profiles/) activa las capacidades que incluye (§04).
+workflows:
+  ci: false
+  cd: false
+  security: false
+  code-quality: false
+  variables-scan: false
+  observability: false
+  dora-metrics: false
+  release: false
+  artifact: false
+  infrastructure: false
+  iac-scan: false
+  compliance: false
 branching:
   strategy: github-flow
 ci:

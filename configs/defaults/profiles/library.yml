@@ -1,0 +1,6 @@
+# Perfil library (§04): librerías, SDKs y paquetes reutilizables.
+workflows:
+  ci: true
+  security: true
+  release: true
+  artifact: true

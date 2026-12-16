@@ -4,6 +4,9 @@
 id: security-baseline
 description: Controles de seguridad mínimos de la organización.
 rules:
+  - path: workflows.security
+    equals: true
+    reason: Sin el workflow de seguridad no se ejecutan los controles obligatorios (§13).
   - path: security.sca
     equals: true
     reason: El análisis de dependencias (SCA) es obligatorio en todos los repositorios (§13).

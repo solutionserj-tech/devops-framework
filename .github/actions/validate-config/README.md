@@ -35,7 +35,7 @@ Un input vacío significa **no informado**: no pisa el valor de `config.yml`. Un
 
 | Output | Contenido |
 |---|---|
-| `config` | Configuración resuelta (JSON en una línea): defaults de organización < tipo de proyecto < `config.yml` < inputs. |
+| `config` | Configuración resuelta (JSON en una línea): defaults de organización < tipo de proyecto < perfil < `config.yml` < inputs. |
 | `matrix` | Unidades a construir, `[{"name", "path"}]`, con `path` relativa a la raíz del repositorio. En la Fase 1 siempre es una sola: la raíz del proyecto. |
 
 `intent` se añade en la Fase 2 (Branching Strategy Engine).

@@ -1,6 +1,6 @@
 # Políticas obligatorias
 
-Controles que ningún repositorio consumidor puede debilitar (§09, [ADR 0005](../../docs/adr/0005-politicas-obligatorias.md)). El resolver las aplica después de combinar `organization < project-type < config.yml < inputs`:
+Controles que ningún repositorio consumidor puede debilitar (§09, [ADR 0005](../../docs/adr/0005-politicas-obligatorias.md)). El resolver las aplica después de combinar `organization < project-type < perfil < config.yml < inputs`:
 
 - Si ninguna capa aporta el valor, la política lo fija.
 - Si alguna capa lo debilita, el resolver **falla** e indica la clave, el valor permitido y esta política.

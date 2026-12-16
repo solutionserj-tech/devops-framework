@@ -1,0 +1,6 @@
+# Perfil standard (§04): aplicaciones con ciclo regular de integración y entrega.
+workflows:
+  ci: true
+  cd: true
+  security: true
+  code-quality: true

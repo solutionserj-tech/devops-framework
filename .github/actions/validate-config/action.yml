@@ -1,7 +1,7 @@
 name: validate-config
 description: >-
   Hace checkout del repositorio caller, valida y resuelve .devops/config.yml
-  (defaults < tipo de proyecto < config.yml < inputs, con políticas obligatorias)
+  (defaults < tipo de proyecto < perfil < config.yml < inputs, con políticas obligatorias)
   y expone la configuración normalizada y la matrix. §05, §14 · SDF-24.
 
 inputs:

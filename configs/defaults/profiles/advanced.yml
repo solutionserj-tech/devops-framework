@@ -1,0 +1,11 @@
+# Perfil advanced (§04): productos con despliegues frecuentes y métricas de entrega.
+workflows:
+  ci: true
+  cd: true
+  security: true
+  code-quality: true
+  observability: true
+  dora-metrics: true
+observability:
+  deployment-events: true
+  dora: true
