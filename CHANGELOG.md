@@ -8,10 +8,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 - Perfiles `basic`, `standard`, `advanced`, `infrastructure` y `library` (`docs/profiles.md`). Aportan las capacidades iniciales de `workflows`, por encima del tipo de proyecto y por debajo de `config.yml` (SDF-32, SDF-34, SDF-38).
 - Motor de ramas: output `intent` de `validate-config`, con `git-flow`, `github-flow`, `trunk-based` y reglas propias (`docs/branching.md`) (SDF-35, SDF-39).
+- Plantillas de consumidor por perfil en `docs/consumer-templates/<perfil>/`, con `.devops/config.yml` incluido (SDF-37). Sustituyen a `docs/consumer-templates/ci.yml`.
 - Aviso, sin fallar, cuando hay capacidades activas que esta versión del framework aún no incluye.
 
 ### Changed
 
+- `ci.yml` deja también en el job summary que CI está desactivado (SDF-36).
 - Los tipos de proyecto `library` e `infrastructure` usan por defecto su perfil (SDF-33). El perfil `infrastructure` no incluye CI: para ejecutarlo, añade `workflows: { ci: true }`.
 - La política `security-baseline` impide también desactivar `workflows.security`.
 

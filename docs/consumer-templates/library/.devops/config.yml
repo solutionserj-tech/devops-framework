@@ -1,0 +1,11 @@
+# Configuración del DevOps Framework. Perfil y opciones: docs/profiles.md del framework.
+version: "1.0"
+project:
+  name: mi-libreria  # minúsculas, dígitos y guiones
+  type: library
+framework:
+  profile: library
+runtime:
+  language: node
+packageManager:
+  name: pnpm
