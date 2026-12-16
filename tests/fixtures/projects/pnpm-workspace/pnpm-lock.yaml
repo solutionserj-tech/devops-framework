@@ -1,0 +1,17 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  packages/api:
+    dependencies:
+      '@fixture/greeting':
+        specifier: workspace:*
+        version: link:../greeting
+
+  packages/greeting: {}

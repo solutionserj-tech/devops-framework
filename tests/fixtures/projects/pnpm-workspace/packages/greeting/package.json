@@ -1,0 +1,12 @@
+{
+  "name": "@fixture/greeting",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.cjs",
+  "scripts": {
+    "lint": "node --check index.cjs",
+    "build": "node -e \"console.log('build ok')\"",
+    "test:unit": "node -e \"require('node:assert').equal(require('./index.cjs')('Ana'), 'Hola, Ana')\"",
+    "coverage": "node scripts/coverage.cjs"
+  }
+}

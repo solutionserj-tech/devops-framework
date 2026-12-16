@@ -36,7 +36,7 @@ Un input vacío significa **no informado**: no pisa el valor de `config.yml`. Un
 | Output | Contenido |
 |---|---|
 | `config` | Configuración resuelta (JSON en una línea): defaults de organización < tipo de proyecto < perfil < `config.yml` < inputs. |
-| `matrix` | Unidades a construir, `[{"name", "path"}]`, con `path` relativa a la raíz del repositorio. En la Fase 1 siempre es una sola: la raíz del proyecto. |
+| `matrix` | Unidades a construir, `[{"name", "path"}]`, con `path` relativa a la raíz del repositorio. Es una sola, la raíz del proyecto, salvo en un [monorepo](../../../docs/monorepo.md), con una por paquete. |
 | `intent` | Intención según la [estrategia de ramas](../../../docs/branching.md), p. ej. `validate` o `production-release`. Vacía si ninguna regla coincide. |
 
 ## Comportamiento

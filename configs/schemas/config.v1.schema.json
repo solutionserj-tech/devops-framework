@@ -32,6 +32,17 @@
         "structure": {
           "description": "single: un paquete. monorepo: varios paquetes ejecutados como matrix (§08.1).",
           "enum": ["single", "monorepo"]
+        },
+        "packages": {
+          "description": "Paquetes del monorepo: rutas o patrones relativos a la raíz del proyecto; con ! se excluyen. Si falta, se detectan en pnpm-workspace.yaml o en `workspaces` de package.json.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "Ruta o patrón dentro del proyecto, sin `..` ni `/` inicial.",
+            "type": "string",
+            "pattern": "^(?!!?/)(?!!?(.*/)?\\.\\.(/|$)).+$",
+            "examples": ["packages/*", "!packages/legacy"]
+          }
         }
       }
     },
