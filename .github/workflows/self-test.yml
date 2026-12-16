@@ -89,6 +89,8 @@ jobs:
             versions: python --version | grep -F "Python 3.12."
           - stack: python-uv
             versions: uv run --no-sync python --version | grep -F "Python 3.12." && uv --version | grep -F "uv 0.13.16"
+          - stack: java-maven
+            versions: java -version 2>&1 | grep -F 'version "21.'
     defaults:
       run:
         working-directory: tests/fixtures/projects/${{ matrix.stack }}
@@ -182,13 +184,13 @@ jobs:
           echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
           echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
 
-  # ci.yml con los demás stacks que ya están en main. Python se añade tras su merge.
+  # ci.yml con los demás stacks que ya están en main. Maven se añade tras su merge.
   ci-stacks:
     name: ci.yml (${{ matrix.stack }})
     strategy:
       fail-fast: false
       matrix:
-        stack: [node-npm]
+        stack: [node-npm, python-pip, python-uv]
     uses: ./.github/workflows/ci.yml
     with:
       config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml

@@ -1,0 +1,12 @@
+version: "1.0"
+project:
+  name: java-maven
+  type: backend
+runtime:
+  language: java
+packageManager:
+  name: maven
+ci:
+  tests:
+    integration: { enabled: false, required: false }
+    e2e: { enabled: false, required: false }

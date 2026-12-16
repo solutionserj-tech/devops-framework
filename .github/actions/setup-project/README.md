@@ -27,7 +27,7 @@ Prepara un proyecto para ejecutar sus controles: instala el runtime, el gestor d
 
 | Output | Contenido |
 |---|---|
-| `run` | Comando que ejecuta un control al añadirle su nombre: `pnpm run`, `npm run` o el script de controles de Python. |
+| `run` | Comando que ejecuta un control al añadirle su nombre: `pnpm run`, `npm run` o el script de controles de Python o Maven. |
 
 ## Combinaciones disponibles
 
@@ -38,6 +38,7 @@ Prepara un proyecto para ejecutar sus controles: instala el runtime, el gestor d
 
 | `python` | `pip` | `runtime.version` > `.python-version` > `3.13` | `packageManager.version` > la incluida en Python |
 | `python` | `uv` | `runtime.version` > `.python-version` > `requires-python` | `packageManager.version` > `required-version` de uv > la última |
+| `java` | `maven` | `runtime.version` > `.java-version` > `21` (Temurin) | Maven Wrapper (`mvnw`) > la del runner |
 
 Cualquier otra combinación falla e indica cuáles están disponibles.
 
@@ -49,6 +50,7 @@ Cualquier otra combinación falla e indica cuáles están disponibles.
 | `npm` | `package.json` y `package-lock.json` | `npm ci` |
 | `pip` | `requirements.txt`, `requirements-dev.txt` o ambos | `pip install` de los que existan |
 | `uv` | `pyproject.toml` y `uv.lock` | `uv sync --locked`, que incluye el grupo `dev` |
+| `maven` | `pom.xml` | Maven descarga lo que necesita cada control |
 
 ### Controles en Python
 
@@ -69,6 +71,22 @@ source = ["mi_paquete"]
 ```
 
 Si el servicio no se empaqueta, desactiva el build con `ci: { build: { enabled: false } }`.
+
+### Controles en Maven
+
+Cada control ejecuta un comando fijo ([ADR 0013](../../../docs/adr/0013-controles-maven.md)), con `./mvnw` si existe. En proyectos multimódulo se ejecuta desde el `pom.xml` raíz.
+
+| Control | Comando | Falla también si |
+|---|---|---|
+| `lint` | `mvn checkstyle:check` | — |
+| `build` | `mvn package -DskipTests` | — |
+| `test:unit` | `mvn test` | No se ejecutó ninguna prueba |
+| `test:integration` | `mvn verify` | Failsafe no ejecutó ninguna prueba |
+| `test:e2e` | `mvn verify -Pe2e` | No existe el perfil `e2e` |
+| `coverage` | `mvn test` con JaCoCo | No se generó cobertura |
+
+- **Checkstyle:** configura sus reglas en el `<configuration>` del plugin, no dentro de una `<execution>`. Sin configuración, Checkstyle aplica las reglas de Sun, que son muy estrictas.
+- **JaCoCo:** no hace falta enlazarlo a ninguna fase, pero conviene declarar su versión en el `pom.xml`. Si defines `argLine` en Surefire, empieza por `@{argLine}`. La cobertura suma las líneas de todos los módulos.
 
 ## Añadir un runtime o gestor
 
