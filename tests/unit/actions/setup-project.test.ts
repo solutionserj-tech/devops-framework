@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { project, runStep } from "./helpers";
 
-type Stack = "node/pnpm" | "node/npm" | "python/pip" | "python/uv";
+type Stack = "node/pnpm" | "node/npm" | "python/pip" | "python/uv" | "java/maven";
 
 const plan = (stack: Stack, files: Record<string, string | null> = {}, env: Record<string, string> = {}) =>
   runStep("setup-project", "Comprobar el proyecto y elegir versiones", project(files, stack.replace("/", "-")), {
@@ -87,7 +87,7 @@ it.each([
 
 describe("proyectos que no se pueden preparar", () => {
   it.each([
-    ["combinación sin soporte", {}, { STACK: "ruby/bundler" }, /no soporta "ruby\/bundler".*disponible: node\/pnpm, node\/npm, python\/pip, python\/uv/],
+    ["combinación sin soporte", {}, { STACK: "ruby/bundler" }, /no soporta "ruby\/bundler".*disponible: node\/pnpm, node\/npm, python\/pip, python\/uv, java\/maven/],
     ["runtime sin definir", {}, { STACK: "/pnpm" }, /runtime\.language/],
     ["falta package.json", { "package.json": null }, {}, /Falta package\.json/],
   ])("%s", (_case, files, env, message) => {
@@ -96,6 +96,28 @@ describe("proyectos que no se pueden preparar", () => {
     expect(run.stdout).toMatch(/^::error title=setup-project::/);
     expect(run.stdout).toMatch(message);
     expect(run.outputs).toEqual({});
+  });
+});
+
+describe("java/maven", () => {
+  it("usa la versión de .java-version y el script de controles", () => {
+    const { run, ...outputs } = plan("java/maven").outputs;
+    expect(outputs).toEqual({ runtime: "java", "runtime-version": "21", manager: "maven", "manager-version": "", lockfile: "" });
+    expect(run).toMatch(/^bash '.*\/setup-project\/maven\.sh'$/);
+  });
+
+  it("la configuración gana a .java-version", () => {
+    expect(plan("java/maven", {}, { CONFIG_RUNTIME: "25" }).outputs["runtime-version"]).toBe("25");
+  });
+
+  it("rechaza packageManager.version en lugar de ignorarlo", () => {
+    const run = plan("java/maven", {}, { CONFIG_MANAGER: "3.9.9" });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("mvn wrapper:wrapper -Dmaven=3.9.9");
+  });
+
+  it("falla sin pom.xml", () => {
+    expect(plan("java/maven", { "pom.xml": null }).stdout).toContain("Falta pom.xml");
   });
 });
 

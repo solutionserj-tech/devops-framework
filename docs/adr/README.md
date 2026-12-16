@@ -16,6 +16,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0010](0010-propiedad-lint-coverage.md) | CI aplica lint/coverage; Code Quality añade Sonar | Aceptada | SDF-19 | Fase 4 |
 | [0011](0011-adapters-en-yaml.md) | Adapters de CI en YAML (`setup-project`), sin motor propio | Aceptada | — | — |
 | [0012](0012-controles-python.md) | Controles de CI en Python: comandos fijos con ruff y pytest | Aceptada | — | — |
+| [0013](0013-controles-maven.md) | Controles de CI en Maven: comandos fijos con Checkstyle, Failsafe y JaCoCo | Aceptada | — | — |
 
 ## Formato
 

@@ -45,7 +45,8 @@ runs:
           node/npm) lockfile=package-lock.json default_runtime=22 default_manager="" ;;
           python/pip) default_runtime=3.13 default_manager="" ;;
           python/uv) lockfile=uv.lock default_runtime="" default_manager="" ;;
-          *) fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm, node/npm, python/pip, python/uv. Revisa runtime.language y packageManager.name en .devops/config.yml." ;;
+          java/maven) default_runtime=21 default_manager="" ;;
+          *) fail "El framework todavía no soporta \"$STACK\" (runtime/gestor de paquetes); disponible: node/pnpm, node/npm, python/pip, python/uv, java/maven. Revisa runtime.language y packageManager.name en .devops/config.yml." ;;
         esac
 
         case "$runtime" in
@@ -66,6 +67,13 @@ runs:
             fi
             project_runtime="$(version_in .python-version)"
             run="bash '$ACTION_PATH/python.sh' $manager"
+            ;;
+          java)
+            require pom.xml "Es obligatorio en un proyecto Maven."
+            [ -z "$CONFIG_MANAGER" ] ||
+              fail "packageManager.version no se aplica a Maven. Quítalo y fija la versión con Maven Wrapper: mvn wrapper:wrapper -Dmaven=$CONFIG_MANAGER."
+            project_runtime="$(version_in .java-version)"
+            run="bash '$ACTION_PATH/maven.sh'"
             ;;
         esac
 
@@ -150,3 +158,15 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: uv sync --locked
+
+    # Sin paso de instalación: Maven descarga las dependencias al ejecutar cada control.
+    - name: Java ${{ steps.plan.outputs.runtime-version }}
+      if: steps.plan.outputs.runtime == 'java'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ steps.plan.outputs.runtime-version }}
+        cache: maven
+        cache-dependency-path: |
+          ${{ inputs.working-directory }}/**/pom.xml
+          ${{ inputs.working-directory }}/.mvn/wrapper/maven-wrapper.properties
