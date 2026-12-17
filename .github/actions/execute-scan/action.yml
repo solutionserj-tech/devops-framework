@@ -1,0 +1,44 @@
+name: execute-scan
+description: >-
+  Ejecuta un escáner de seguridad de adapters/security y deja un único SARIF normalizado.
+  No falla si hay hallazgos: los cuenta, y decide quien la llama. §08, §10 · SDF-54.
+
+inputs:
+  scanner:
+    description: "Adapter de adapters/security que se ejecuta. Disponible: gitleaks."
+    required: true
+  path:
+    description: Carpeta que se analiza, relativa a la raíz del repositorio.
+    required: false
+    default: "."
+
+outputs:
+  sarif:
+    description: Ruta absoluta del SARIF normalizado.
+    value: ${{ steps.scan.outputs.sarif }}
+  findings:
+    description: Número de hallazgos.
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Ejecutar el escáner
+      id: scan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SCANNER: ${{ inputs.scanner }}
+        SCAN_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        # Los adapters vienen con el framework, en la misma versión que esta acción (ADR 0003).
+        adapters="$(cd "$ACTION_PATH/../../../adapters/security" && pwd)"
+        if [[ ! "$SCANNER" =~ ^[a-z0-9-]+$ ]] || [ ! -f "$adapters/$SCANNER/scan.sh" ]; then
+          echo "::error title=execute-scan::Escáner no disponible. Opciones: $(cd "$adapters" && echo */ | tr -d /)."
+          exit 1
+        fi
+        raw="$(mktemp -d "$RUNNER_TEMP/scan-XXXXXX")"
+        trap 'rm -rf "$raw"' EXIT
+        (cd "$SCAN_PATH" && bash "$adapters/$SCANNER/scan.sh" "$raw")
+        node "$ACTION_PATH/report.mjs" "$raw" "$RUNNER_TEMP/security/$SCANNER.sarif"

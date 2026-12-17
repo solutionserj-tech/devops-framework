@@ -1,0 +1,6 @@
+# Reglas de la organización: las que trae Gitleaks. Se usan siempre estas y no el
+# .gitleaks.toml del repositorio, que permitiría apagar un control obligatorio (ADR 0005, ADR 0014).
+title = "devops-framework"
+
+[extend]
+useDefault = true

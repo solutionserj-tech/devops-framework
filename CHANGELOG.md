@@ -4,6 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+### Added
+
+- `secrets-scan.yml`: busca secretos en los archivos y en el historial con Gitleaks, sin mostrar sus valores, y bloquea si encuentra alguno (SDF-51).
+- Composite Action `execute-scan` y adapter de Gitleaks: cada escáner deja un SARIF normalizado (SDF-54, ADR 0014).
+
 ## [0.4.0] - 2026-12-17
 
 Multi-stack: además de Node.js con pnpm, `ci.yml` admite npm, Python, Java y monorepos. Para actualizar basta con cambiar la versión, salvo si usas `structure: monorepo`: revisa «Changed».
