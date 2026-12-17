@@ -114,6 +114,7 @@ jobs:
         uses: ./.github/actions/validate-config
         with:
           config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
           checkout: "false"
 
       - id: project
