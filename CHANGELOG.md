@@ -7,7 +7,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 ### Added
 
 - `secrets-scan.yml`: busca secretos en los archivos y en el historial con Gitleaks, sin mostrar sus valores, y bloquea si encuentra alguno (SDF-51).
-- Composite Action `execute-scan` y adapter de Gitleaks: cada escáner deja un SARIF normalizado (SDF-54, ADR 0014).
+- `sca.yml`: busca dependencias vulnerables con Trivy (SDF-50). De momento informa, pero no bloquea.
+- `iac-scan.yml`: revisa Terraform, OpenTofu, manifiestos de Kubernetes y Dockerfiles con Trivy (SDF-52). De momento informa, pero no bloquea. La plantilla del perfil `infrastructure` ya lo incluye.
+- Composite Action `execute-scan` y adapters de Gitleaks y Trivy: cada escáner deja un SARIF normalizado (SDF-54, ADR 0014).
 
 ## [0.4.0] - 2026-12-17
 

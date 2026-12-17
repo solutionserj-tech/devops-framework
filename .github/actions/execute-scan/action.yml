@@ -5,8 +5,12 @@ description: >-
 
 inputs:
   scanner:
-    description: "Adapter de adapters/security que se ejecuta. Disponible: gitleaks."
+    description: "Adapter de adapters/security que se ejecuta. Disponibles: gitleaks y trivy."
     required: true
+  control:
+    description: "Qué se analiza, si el adapter cubre varios controles. Con trivy: sca o iac."
+    required: false
+    default: ""
   path:
     description: Carpeta que se analiza, relativa a la raíz del repositorio.
     required: false
@@ -29,6 +33,7 @@ runs:
       env:
         ACTION_PATH: ${{ github.action_path }}
         SCANNER: ${{ inputs.scanner }}
+        CONTROL: ${{ inputs.control }}
         SCAN_PATH: ${{ inputs.path }}
       run: |
         set -euo pipefail
@@ -40,5 +45,5 @@ runs:
         fi
         raw="$(mktemp -d "$RUNNER_TEMP/scan-XXXXXX")"
         trap 'rm -rf "$raw"' EXIT
-        (cd "$SCAN_PATH" && bash "$adapters/$SCANNER/scan.sh" "$raw")
-        node "$ACTION_PATH/report.mjs" "$raw" "$RUNNER_TEMP/security/$SCANNER.sarif"
+        (cd "$SCAN_PATH" && bash "$adapters/$SCANNER/scan.sh" "$raw" "$CONTROL")
+        node "$ACTION_PATH/report.mjs" "$raw" "$RUNNER_TEMP/security/$SCANNER${CONTROL:+-$CONTROL}.sarif"
