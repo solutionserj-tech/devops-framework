@@ -38,7 +38,7 @@ Requiere Node.js 20 o superior.
 
 ```bash
 npm ci
-npm run check          # typecheck + pruebas + build de scripts/dist
+npm run check          # typecheck + build de scripts/dist + pruebas
 npm run lint:actions   # actionlint, si está instalado (p. ej. winget install rhysd.actionlint)
 ```
 

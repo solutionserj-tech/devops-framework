@@ -30,15 +30,31 @@ runs:
         STACK: ${{ fromJSON(inputs.config).runtime.language }}/${{ fromJSON(inputs.config).packageManager.name }}
         CONFIG_RUNTIME: ${{ fromJSON(inputs.config).runtime.version }}
         CONFIG_MANAGER: ${{ fromJSON(inputs.config).packageManager.version }}
+        STRUCTURE: ${{ fromJSON(inputs.config).project.structure }}
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
         fail() { echo "::error title=setup-project::$1"; exit 1; }
         require() { [ -f "$1" ] || fail "Falta $1 en $PWD. $2"; }
         # Primera línea con contenido de los archivos que existan, p. ej. .nvmrc.
-        version_in() { cat "$@" 2>/dev/null | grep -m1 '^[[:space:]]*[^#[:space:]]' | tr -d '[:space:]' || true; }
+        version_in() { grep -hm1 '^[[:space:]]*[^#[:space:]]' "$@" 2>/dev/null | head -n1 | tr -d '[:space:]' || true; }
 
-        runtime="${STACK%%/*}" manager="${STACK#*/}" lockfile="" project_manager=""
+        # Deja en `root` la carpeta de $1. En un monorepo puede estar por encima del paquete, en la raíz del workspace.
+        find_root() {
+          until [ -f "$root/$1" ]; do
+            if [ "$STRUCTURE" != monorepo ] || [ "$root" -ef "$GITHUB_WORKSPACE" ] || [ "$root" = / ]; then
+              fail "Falta $1 en $PWD. $2"
+            fi
+            root="$(dirname "$root")"
+          done
+        }
+        # Versión del gestor en el campo packageManager del package.json de $1.
+        package_manager_in() {
+          [ -f "$1/package.json" ] || return 0
+          (cd "$1" && node -p "const [name, version] = (require('./package.json').packageManager ?? '').split(/[@+]/); name === '$manager' && version || ''")
+        }
+
+        runtime="${STACK%%/*}" manager="${STACK#*/}" root="$PWD" lockfile="" project_manager=""
         # default_*: versión si no la fijan la configuración ni el proyecto. Vacía: la elige la herramienta.
         case "$STACK" in
           node/pnpm) lockfile=pnpm-lock.yaml default_runtime=22 default_manager=10 ;;
@@ -52,20 +68,21 @@ runs:
         case "$runtime" in
           node)
             require package.json "Es obligatorio en un proyecto Node.js."
-            require "$lockfile" "Ejecuta $manager install en local y sube el archivo al repositorio."
-            project_runtime="$(version_in .nvmrc .node-version)"
-            project_manager="$(MANAGER="$manager" node -p "const [name, version] = (require('./package.json').packageManager ?? '').split(/[@+]/); name === process.env.MANAGER && version || ''")"
+            find_root "$lockfile" "Ejecuta $manager install en local y sube el archivo al repositorio."
+            project_runtime="$(version_in {.,"$root"}/{.nvmrc,.node-version})"
+            project_manager="$(package_manager_in .)"
+            project_manager="${project_manager:-$(package_manager_in "$root")}"
             run="$manager run"
             ;;
           python)
             if [ "$manager" = uv ]; then
               require pyproject.toml "Es obligatorio en un proyecto con uv."
-              require uv.lock "Ejecuta uv lock en local y sube el archivo al repositorio."
+              find_root uv.lock "Ejecuta uv lock en local y sube el archivo al repositorio."
             else
               [ -f requirements.txt ] || [ -f requirements-dev.txt ] ||
                 fail "Falta requirements.txt o requirements-dev.txt en $PWD. Declara ahí las dependencias del proyecto."
             fi
-            project_runtime="$(version_in .python-version)"
+            project_runtime="$(version_in {.,"$root"}/.python-version)"
             run="bash '$ACTION_PATH/python.sh' $manager"
             ;;
           java)
@@ -83,7 +100,8 @@ runs:
           echo "runtime-version=${CONFIG_RUNTIME:-${project_runtime:-$default_runtime}}"
           echo "manager=$manager"
           echo "manager-version=${CONFIG_MANAGER:-${project_manager:-$default_manager}}"
-          echo "lockfile=$lockfile"
+          echo "root=$root"
+          echo "lockfile=${lockfile:+$root/$lockfile}"
           echo "run=$run"
         } >> "$GITHUB_OUTPUT"
 
@@ -101,7 +119,7 @@ runs:
       with:
         node-version: ${{ steps.plan.outputs.runtime-version }}
         cache: ${{ steps.plan.outputs.manager }}
-        cache-dependency-path: ${{ inputs.working-directory }}/${{ steps.plan.outputs.lockfile }}
+        cache-dependency-path: ${{ steps.plan.outputs.lockfile }}
 
     # Después de Node, que trae su propio npm: solo si el proyecto pide otra versión.
     - name: npm ${{ steps.plan.outputs.manager-version }}
@@ -114,13 +132,13 @@ runs:
     - name: Instalar dependencias (pnpm)
       if: steps.plan.outputs.manager == 'pnpm'
       shell: bash
-      working-directory: ${{ inputs.working-directory }}
+      working-directory: ${{ steps.plan.outputs.root }}
       run: pnpm install --frozen-lockfile
 
     - name: Instalar dependencias (npm)
       if: steps.plan.outputs.manager == 'npm'
       shell: bash
-      working-directory: ${{ inputs.working-directory }}
+      working-directory: ${{ steps.plan.outputs.root }}
       run: npm ci
 
     - name: Python ${{ steps.plan.outputs.runtime-version }}
@@ -150,8 +168,8 @@ runs:
       with:
         version: ${{ steps.plan.outputs.manager-version }}
         python-version: ${{ steps.plan.outputs.runtime-version }}
-        working-directory: ${{ inputs.working-directory }}
-        cache-dependency-glob: uv.lock
+        working-directory: ${{ steps.plan.outputs.root }}
+        cache-dependency-glob: ${{ steps.plan.outputs.lockfile }}
 
     - name: Instalar dependencias (uv)
       if: steps.plan.outputs.manager == 'uv'

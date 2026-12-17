@@ -14,6 +14,9 @@ for (const [name, entry] of Object.entries(entryPoints)) {
     platform: "node",
     target: "node20",
     format: "cjs",
+    // Las dependencias ESM usan import.meta.url, que esbuild deja vacío en CommonJS.
+    define: { "import.meta.url": "importMetaUrl" },
+    banner: { js: 'const importMetaUrl = require("node:url").pathToFileURL(__filename).href;' },
     sourcemap: false,
     legalComments: "eof",
     logLevel: "info",

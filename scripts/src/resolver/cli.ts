@@ -27,7 +27,9 @@ interface Options {
   /** `configPath` relativa al repositorio consumidor, para los mensajes. */
   configFile: string;
   inputs: Record<string, string>;
+  /** Raíz del proyecto, relativa al repositorio y en disco. */
   workingDirectory: string;
+  projectRoot: string;
   outputFile?: string;
 }
 
@@ -65,12 +67,14 @@ function readOptions(): Options {
   });
   const workspace = resolveWorkspace(values.workspace);
   const configPath = path.resolve(workspace, values.config);
+  const workingDirectory = insideRepository(values["working-directory"]);
   return {
     frameworkRoot: resolveFrameworkRoot(values["framework-root"]),
     configPath,
     configFile: toPosix(path.relative(workspace, configPath)),
     inputs: parseInputPairs(values.input),
-    workingDirectory: values["working-directory"],
+    workingDirectory,
+    projectRoot: path.join(workspace, workingDirectory),
     outputFile: values["output-file"],
   };
 }
@@ -85,16 +89,20 @@ function parseInputPairs(pairs: readonly string[]): Record<string, string> {
   return inputs;
 }
 
+function insideRepository(workingDirectory: string): string {
+  const normalized = path.posix.normalize(toPosix(workingDirectory));
+  if (/^\.\.(\/|$)/.test(normalized) || path.posix.isAbsolute(normalized)) {
+    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibió "${workingDirectory}".`);
+  }
+  return normalized;
+}
+
 /**
  * Las rutas de la matrix son relativas a la raíz del proyecto; se devuelven
  * relativas a la raíz del repositorio para que los jobs las usen directamente.
  */
 function relativeToRepository(matrix: MatrixEntry[], workingDirectory: string): MatrixEntry[] {
-  const base = path.posix.normalize(toPosix(workingDirectory));
-  if (base.startsWith("../") || path.posix.isAbsolute(base)) {
-    throw new Error(`--working-directory debe ser una ruta dentro del repositorio; se recibió "${workingDirectory}".`);
-  }
-  return matrix.map((unit) => ({ ...unit, path: path.posix.join(base, unit.path) }));
+  return matrix.map((unit) => ({ ...unit, path: path.posix.join(workingDirectory, unit.path) }));
 }
 
 /** Entrega el resultado al runner y al archivo pedido; en local, sin ninguno de los dos, lo imprime. */

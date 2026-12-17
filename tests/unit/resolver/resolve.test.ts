@@ -160,10 +160,4 @@ describe("salida", () => {
   it("emite una matrix de un solo paquete", () => {
     expect(expectOk(run(MINIMAL)).matrix).toEqual([{ name: "node-api", path: "." }]);
   });
-
-  it("avisa (sin fallar) de que el modo monorepo aún no está disponible", () => {
-    const { warnings, matrix } = expectOk(run(`version: "1.0"\nproject: { name: mono, type: backend, structure: monorepo }\n`));
-    expect(warnings[0]).toMatchObject({ severity: "warning", keyword: "capability", path: "project.structure" });
-    expect(matrix).toHaveLength(1);
-  });
 });

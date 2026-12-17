@@ -1,0 +1,14 @@
+{
+  "name": "@fixture/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "node --check index.cjs",
+    "build": "node -e \"console.log('build ok')\"",
+    "test:unit": "node index.cjs",
+    "coverage": "node scripts/coverage.cjs"
+  },
+  "dependencies": {
+    "@fixture/greeting": "workspace:*"
+  }
+}

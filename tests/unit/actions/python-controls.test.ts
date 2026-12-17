@@ -30,7 +30,7 @@ describe.each([
 
 it("cada gestor construye con su propio comando", () => {
   expect(control("pip", "build").command).toBe("python -m pip wheel --no-deps --wheel-dir dist .");
-  expect(control("uv", "build").command).toBe("uv build");
+  expect(control("uv", "build").command).toBe("uv build --out-dir dist");
 });
 
 it("un control desconocido falla", () => {

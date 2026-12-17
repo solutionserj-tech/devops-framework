@@ -69,6 +69,10 @@ Combinaciones disponibles: Node.js con pnpm o npm, Python con pip o uv, y Java c
 - **Python:** los comandos los fija el framework ([ADR 0012](../adr/0012-controles-python.md)). El proyecto incluye `ruff`, `pytest` y `pytest-cov` entre sus dependencias y separa las pruebas en `tests/unit`, `tests/integration` y `tests/e2e`. Con uv hay que subir `uv.lock`.
 - **Java:** los comandos los fija el framework ([ADR 0013](../adr/0013-controles-maven.md)) sobre Checkstyle, Surefire, Failsafe y JaCoCo. Las pruebas end-to-end van en un perfil `e2e` del `pom.xml`.
 
+## Monorepos
+
+Con `project.structure: monorepo`, cada control se ejecuta una vez por paquete. Los paquetes se detectan en el workspace o se declaran en `project.packages`: ver [Monorepos](../monorepo.md).
+
 ## Concurrencia
 
 Grupo `devops-ci-<workflow hijo>-<ref>-<config-file>`: dos llamadas con configuraciones distintas no se cancelan entre sí. En pull requests, un push nuevo cancela la ejecución anterior; en pushes a ramas no se cancela.

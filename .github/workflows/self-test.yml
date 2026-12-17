@@ -31,6 +31,11 @@ jobs:
             runtime: node
             package-manager: pnpm
             expect: success
+          - case: monorepo
+            config-file: tests/fixtures/projects/pnpm-workspace/.devops/config.yml
+            working-directory: tests/fixtures/projects/pnpm-workspace
+            paths: tests/fixtures/projects/pnpm-workspace/packages/api tests/fixtures/projects/pnpm-workspace/packages/greeting
+            expect: success
           - case: clave desconocida
             config-file: tests/fixtures/configs/invalid/unknown-key.yml
             expect: failure
@@ -46,6 +51,7 @@ jobs:
         uses: ./.github/actions/validate-config
         with:
           config-file: ${{ matrix.config-file }}
+          working-directory: ${{ matrix.working-directory || '.' }}
           runtime: ${{ matrix.runtime }}
           package-manager: ${{ matrix.package-manager }}
 
@@ -56,6 +62,7 @@ jobs:
           EXPECTED: ${{ matrix.expect }}
           CONFIG: ${{ steps.validate.outputs.config }}
           MATRIX: ${{ steps.validate.outputs.matrix }}
+          EXPECTED_PATHS: ${{ matrix.paths || '.' }}
           INTENT: ${{ steps.validate.outputs.intent }}
           EXPECTED_INTENT: ${{ github.ref == 'refs/heads/main' && 'production-release' || 'validate' }}
         run: |
@@ -66,7 +73,7 @@ jobs:
           fi
           if [ "$EXPECTED" = success ]; then
             echo "$CONFIG" | jq -e '.project.name and .ci.tests.coverage.threshold' >/dev/null
-            echo "$MATRIX" | jq -e 'length == 1 and .[0].path == "."' >/dev/null
+            test "$(echo "$MATRIX" | jq -r 'map(.path) | join(" ")')" = "$EXPECTED_PATHS"
             test "$INTENT" = "$EXPECTED_INTENT"    # github-flow
           fi
 
@@ -91,9 +98,12 @@ jobs:
             versions: uv run --no-sync python --version | grep -F "Python 3.12." && uv --version | grep -F "uv 0.13.16"
           - stack: java-maven
             versions: java -version 2>&1 | grep -F 'version "21.'
+          - stack: pnpm-workspace
+            package: /packages/api
+            versions: test "$(node --version) $(pnpm --version)" = "v22.11.0 10.12.1"
     defaults:
       run:
-        working-directory: tests/fixtures/projects/${{ matrix.stack }}
+        working-directory: tests/fixtures/projects/${{ matrix.stack }}${{ matrix.package }}
     steps:
       - name: Checkout del framework
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,13 +114,14 @@ jobs:
         uses: ./.github/actions/validate-config
         with:
           config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}
           checkout: "false"
 
       - id: project
         uses: ./.github/actions/setup-project
         with:
           config: ${{ steps.config.outputs.config }}
-          working-directory: tests/fixtures/projects/${{ matrix.stack }}
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}${{ matrix.package }}
 
       - name: Comprobar versiones
         shell: bash
@@ -124,7 +135,7 @@ jobs:
       - uses: ./.github/actions/check-coverage
         with:
           threshold: ${{ fromJSON(steps.config.outputs.config).ci.tests.coverage.threshold }}
-          working-directory: tests/fixtures/projects/${{ matrix.stack }}
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}${{ matrix.package }}
 
       # Lo que debe fallar: coverage bajo el umbral, control ausente y runtime sin soporte.
       - id: low-coverage
@@ -132,7 +143,7 @@ jobs:
         uses: ./.github/actions/check-coverage
         with:
           threshold: "99"
-          working-directory: tests/fixtures/projects/${{ matrix.stack }}
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}${{ matrix.package }}
 
       - id: missing-control
         continue-on-error: true
@@ -143,7 +154,7 @@ jobs:
         uses: ./.github/actions/setup-project
         with:
           config: '{"runtime":{"language":"ruby"},"packageManager":{"name":"bundler"}}'
-          working-directory: tests/fixtures/projects/${{ matrix.stack }}
+          working-directory: tests/fixtures/projects/${{ matrix.stack }}${{ matrix.package }}
 
       - name: Comprobar los fallos esperados
         shell: bash
@@ -184,13 +195,13 @@ jobs:
           echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
           echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
 
-  # ci.yml con los demás stacks que ya están en main. Maven se añade tras su merge.
+  # ci.yml con los demás stacks que ya están en main. El monorepo se añade tras su merge.
   ci-stacks:
     name: ci.yml (${{ matrix.stack }})
     strategy:
       fail-fast: false
       matrix:
-        stack: [node-npm, python-pip, python-uv]
+        stack: [node-npm, python-pip, python-uv, java-maven]
     uses: ./.github/workflows/ci.yml
     with:
       config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml

@@ -8,7 +8,7 @@ python=(python)
 build=(python -m pip wheel --no-deps --wheel-dir dist .)
 if [ "$manager" = uv ]; then
   python=(uv run --no-sync python)
-  build=(uv build)
+  build=(uv build --out-dir dist)
 fi
 
 case "$control" in

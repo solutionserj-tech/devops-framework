@@ -52,6 +52,8 @@ Cualquier otra combinación falla e indica cuáles están disponibles.
 | `uv` | `pyproject.toml` y `uv.lock` | `uv sync --locked`, que incluye el grupo `dev` |
 | `maven` | `pom.xml` | Maven descarga lo que necesita cada control |
 
+En un [monorepo](../../../docs/monorepo.md), el lockfile de pnpm, npm o uv puede estar en la raíz del workspace. Se instala desde ahí, y las versiones del paquete ganan a las de la raíz.
+
 ### Controles en Python
 
 Python no tiene scripts de proyecto, así que cada control ejecuta un comando fijo ([ADR 0012](../../../docs/adr/0012-controles-python.md)). `ruff`, `pytest` y `pytest-cov` deben estar entre las dependencias del proyecto.
