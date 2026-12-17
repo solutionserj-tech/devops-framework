@@ -195,13 +195,14 @@ jobs:
           echo "$CONFIG" | jq -e '.runtime.language == "node" and .packageManager.name == "pnpm"' >/dev/null
           echo "$MATRIX" | jq -e '. == [{"name":"node-pnpm","path":"tests/fixtures/projects/node-pnpm"}]' >/dev/null
 
-  # ci.yml con los demás stacks que ya están en main. El monorepo se añade tras su merge.
+  # ci.yml con los demás stacks y con un monorepo. Las acciones internas son las de main:
+  # un stack nuevo se añade aquí tras el merge de sus acciones.
   ci-stacks:
     name: ci.yml (${{ matrix.stack }})
     strategy:
       fail-fast: false
       matrix:
-        stack: [node-npm, python-pip, python-uv, java-maven]
+        stack: [node-npm, python-pip, python-uv, java-maven, pnpm-workspace]
     uses: ./.github/workflows/ci.yml
     with:
       config-file: tests/fixtures/projects/${{ matrix.stack }}/.devops/config.yml
