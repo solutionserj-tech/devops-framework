@@ -10,7 +10,7 @@ export function annotation(d: Diagnostic): string {
     d.file && `file=${escapeProperty(d.file)}`,
     d.line && `line=${d.line}`,
     d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.severity === "error" ? "Configuración inválida" : "Aviso de configuración")}`,
+    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuración inválida" : "Aviso de configuración"))}`,
   ].filter(Boolean);
   const body = d.hint ? `${d.message}\n${d.hint}` : d.message;
   return `::${d.severity} ${props.join(",")}::${escapeData(body)}`;

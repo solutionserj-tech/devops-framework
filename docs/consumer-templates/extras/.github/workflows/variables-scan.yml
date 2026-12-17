@@ -1,0 +1,13 @@
+# Requiere `workflows: { variables-scan: true }` y la sección `variables` en .devops/config.yml.
+# Si el repositorio es de la misma organización que el framework, añade al job
+# `secrets: inherit` y `with: { check-secrets: true }` para comprobar también los secretos.
+name: Variables Scan
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  variables-scan:
+    uses: solutionserj-tech/devops-framework/.github/workflows/variables-scan.yml@v1

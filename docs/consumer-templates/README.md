@@ -10,6 +10,8 @@ Una carpeta por [perfil](../profiles.md), lista para copiar en la raíz de un re
 | [`library`](library/) | ✅ | ✅ | Release, Artifact |
 | [`infrastructure`](infrastructure/) | No la incluye | ✅, con IaC Scan | Infrastructure, Compliance |
 
+Las capacidades que ningún perfil activa tienen su plantilla en [`extras/`](extras/). Hoy es solo [`variables-scan.yml`](extras/.github/workflows/variables-scan.yml): actívala con `workflows: { variables-scan: true }` y declara en `variables` los nombres que necesita el repositorio ([contrato](../contracts/variables-scan.md)).
+
 Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
 
 ## Incorporar un repositorio

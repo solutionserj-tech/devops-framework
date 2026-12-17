@@ -1,0 +1,43 @@
+# Config Validation (§3.4, §6.4 · SDF-57). Contrato: docs/contracts/config-validation.md.
+# Valida .devops/config.yml contra el schema y las políticas, y lo resuelve, sin ejecutar nada más.
+# Es el mismo resolver que usan ci.yml y security.yml en su job resolve.
+name: config-validation
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+    outputs:
+      config:
+        description: Configuración resuelta y normalizada (JSON en una línea).
+        value: ${{ jobs.validate.outputs.config }}
+      matrix:
+        description: "Unidades a construir: [{\"name\", \"path\"}] (JSON)."
+        value: ${{ jobs.validate.outputs.matrix }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.config.outputs.config }}
+      matrix: ${{ steps.config.outputs.matrix }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}

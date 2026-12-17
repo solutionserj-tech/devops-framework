@@ -1,0 +1,171 @@
+# Environment Validation (§3.4, §6.4 · SDF-57). Contrato: docs/contracts/environment-validation.md.
+# Comprueba que existen las variables y secretos que un entorno necesita, sin leer sus valores
+# (ADR 0016).
+#
+# resolve → environment
+#
+# resolve comprueba antes que el entorno esté declarado: un job con `environment` crea el entorno
+# si no existe, y un nombre mal escrito dejaría uno nuevo en el repositorio.
+name: environment-validation
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Entorno de GitHub que se valida. Debe estar en variables.environments.
+        type: string
+        required: true
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      check-secrets:
+        description: >-
+          Comprueba también que existan los secretos. Requiere `secrets: inherit`, que GitHub solo
+          permite si el repositorio es de la misma organización o empresa que el framework.
+        type: boolean
+        required: false
+        default: false
+    outputs:
+      missing:
+        description: Variables o secretos que faltan.
+        value: ${{ jobs.environment.outputs.missing }}
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+
+      - uses: solutionserj-tech/devops-framework/.github/actions/check-variables@main
+        with:
+          mode: plan
+          config: ${{ steps.config.outputs.config }}
+          config-file: ${{ inputs.config-file }}
+          environment: ${{ inputs.environment }}
+
+  environment:
+    name: ${{ inputs.environment }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Sin registrar un despliegue. Los revisores obligatorios y los temporizadores del entorno
+    # se siguen aplicando.
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    outputs:
+      missing: ${{ steps.check.outputs.missing }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+
+      - id: plan
+        uses: solutionserj-tech/devops-framework/.github/actions/check-variables@main
+        with:
+          mode: plan
+          config: ${{ steps.config.outputs.config }}
+          config-file: ${{ inputs.config-file }}
+          environment: ${{ inputs.environment }}
+
+      # La presencia se evalúa en la expresión: al runner solo llega true o false, nunca un valor
+      # (ADR 0016). Un hueco por nombre; check-variables los limita a 30 por tipo.
+      - name: Comprobar qué existe, sin leer valores
+        id: present
+        if: steps.plan.outcome == 'success'
+        shell: bash
+        env:
+          CHECK_SECRETS: ${{ inputs.check-secrets }}
+          VARS: ${{ steps.plan.outputs.vars }}
+          SECRETS: ${{ steps.plan.outputs.secrets }}
+          V0: ${{ vars[fromJSON(steps.plan.outputs.vars)[0]] != '' }}
+          V1: ${{ vars[fromJSON(steps.plan.outputs.vars)[1]] != '' }}
+          V2: ${{ vars[fromJSON(steps.plan.outputs.vars)[2]] != '' }}
+          V3: ${{ vars[fromJSON(steps.plan.outputs.vars)[3]] != '' }}
+          V4: ${{ vars[fromJSON(steps.plan.outputs.vars)[4]] != '' }}
+          V5: ${{ vars[fromJSON(steps.plan.outputs.vars)[5]] != '' }}
+          V6: ${{ vars[fromJSON(steps.plan.outputs.vars)[6]] != '' }}
+          V7: ${{ vars[fromJSON(steps.plan.outputs.vars)[7]] != '' }}
+          V8: ${{ vars[fromJSON(steps.plan.outputs.vars)[8]] != '' }}
+          V9: ${{ vars[fromJSON(steps.plan.outputs.vars)[9]] != '' }}
+          V10: ${{ vars[fromJSON(steps.plan.outputs.vars)[10]] != '' }}
+          V11: ${{ vars[fromJSON(steps.plan.outputs.vars)[11]] != '' }}
+          V12: ${{ vars[fromJSON(steps.plan.outputs.vars)[12]] != '' }}
+          V13: ${{ vars[fromJSON(steps.plan.outputs.vars)[13]] != '' }}
+          V14: ${{ vars[fromJSON(steps.plan.outputs.vars)[14]] != '' }}
+          V15: ${{ vars[fromJSON(steps.plan.outputs.vars)[15]] != '' }}
+          V16: ${{ vars[fromJSON(steps.plan.outputs.vars)[16]] != '' }}
+          V17: ${{ vars[fromJSON(steps.plan.outputs.vars)[17]] != '' }}
+          V18: ${{ vars[fromJSON(steps.plan.outputs.vars)[18]] != '' }}
+          V19: ${{ vars[fromJSON(steps.plan.outputs.vars)[19]] != '' }}
+          V20: ${{ vars[fromJSON(steps.plan.outputs.vars)[20]] != '' }}
+          V21: ${{ vars[fromJSON(steps.plan.outputs.vars)[21]] != '' }}
+          V22: ${{ vars[fromJSON(steps.plan.outputs.vars)[22]] != '' }}
+          V23: ${{ vars[fromJSON(steps.plan.outputs.vars)[23]] != '' }}
+          V24: ${{ vars[fromJSON(steps.plan.outputs.vars)[24]] != '' }}
+          V25: ${{ vars[fromJSON(steps.plan.outputs.vars)[25]] != '' }}
+          V26: ${{ vars[fromJSON(steps.plan.outputs.vars)[26]] != '' }}
+          V27: ${{ vars[fromJSON(steps.plan.outputs.vars)[27]] != '' }}
+          V28: ${{ vars[fromJSON(steps.plan.outputs.vars)[28]] != '' }}
+          V29: ${{ vars[fromJSON(steps.plan.outputs.vars)[29]] != '' }}
+          S0: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[0]] != '' }}
+          S1: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[1]] != '' }}
+          S2: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[2]] != '' }}
+          S3: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[3]] != '' }}
+          S4: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[4]] != '' }}
+          S5: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[5]] != '' }}
+          S6: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[6]] != '' }}
+          S7: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[7]] != '' }}
+          S8: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[8]] != '' }}
+          S9: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[9]] != '' }}
+          S10: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[10]] != '' }}
+          S11: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[11]] != '' }}
+          S12: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[12]] != '' }}
+          S13: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[13]] != '' }}
+          S14: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[14]] != '' }}
+          S15: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[15]] != '' }}
+          S16: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[16]] != '' }}
+          S17: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[17]] != '' }}
+          S18: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[18]] != '' }}
+          S19: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[19]] != '' }}
+          S20: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[20]] != '' }}
+          S21: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[21]] != '' }}
+          S22: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[22]] != '' }}
+          S23: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[23]] != '' }}
+          S24: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[24]] != '' }}
+          S25: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[25]] != '' }}
+          S26: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[26]] != '' }}
+          S27: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[27]] != '' }}
+          S28: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[28]] != '' }}
+          S29: ${{ inputs.check-secrets && secrets[fromJSON(steps.plan.outputs.secrets)[29]] != '' }}
+        run: |
+          set -euo pipefail
+          presence() { for ((i = 0; i < $2; i++)); do v="$1$i"; echo "${!v}"; done | jq -Rsc 'split("\n")[:-1]'; }
+          echo "vars=$(presence V "$(jq length <<< "$VARS")")" >> "$GITHUB_OUTPUT"
+          if [ "$CHECK_SECRETS" = true ]; then
+            echo "secrets=$(presence S "$(jq length <<< "$SECRETS")")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: check
+        if: steps.present.outcome == 'success'
+        uses: solutionserj-tech/devops-framework/.github/actions/check-variables@main
+        with:
+          mode: check
+          config: ${{ steps.config.outputs.config }}
+          config-file: ${{ inputs.config-file }}
+          environment: ${{ inputs.environment }}
+          vars: ${{ steps.plan.outputs.vars }}
+          vars-present: ${{ steps.present.outputs.vars }}
+          secrets: ${{ steps.plan.outputs.secrets }}
+          secrets-present: ${{ steps.present.outputs.secrets }}

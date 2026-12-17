@@ -6,6 +6,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ### Added
 
+- `variables-scan.yml`: comprueba la convención de nombres, la presencia y las referencias de las variables y secretos que usa el repositorio, sin leer sus valores. Hay una plantilla opcional en `docs/consumer-templates/extras/` (SDF-57, ADR 0016).
+- `environment-validation.yml`: comprueba que existen las variables y secretos que necesita un entorno de GitHub, sin registrar un despliegue (SDF-57).
+- `config-validation.yml`: valida y resuelve `.devops/config.yml` como workflow independiente (SDF-57).
+- Sección opcional `variables` en `.devops/config.yml`: nombres de las variables y secretos que necesitan el repositorio y cada entorno (SDF-57).
+- Composite Action `check-variables` (SDF-57).
 - `security.yml`: ejecuta los controles de seguridad activos en `.devops/config.yml` y decide si bloquean. Las plantillas de todos los perfiles ya lo incluyen (SDF-48).
 - `validate-config` acepta los inputs de §6.2: `sast-enabled`, `sca-enabled`, `secrets-enabled`, `container-scan-enabled` e `iac-scan-enabled` (SDF-48).
 - `secrets-scan.yml`: busca secretos en los archivos y en el historial con Gitleaks, sin mostrar sus valores, y bloquea si encuentra alguno (SDF-51).
