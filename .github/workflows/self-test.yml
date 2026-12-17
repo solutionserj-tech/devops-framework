@@ -249,6 +249,44 @@ jobs:
           test "$IGNORED" = 0
           test "$UNKNOWN" = failure
 
+      # El gate con los SARIF reales: un secreto no tiene severidad y bloquea siempre (ADR 0015);
+      # uno aceptado en .gitleaksignore ya no llega al gate. SCA se simula con un SARIF vacío.
+      - name: Preparar los resultados para el gate
+        shell: bash
+        env:
+          LEAKY: ${{ steps.leaky.outputs.sarif }}
+          IGNORED: ${{ steps.ignored.outputs.sarif }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/leaky" "$RUNNER_TEMP/ignored"
+          cp "$LEAKY" "$RUNNER_TEMP/leaky/secrets.sarif"
+          cp "$IGNORED" "$RUNNER_TEMP/ignored/secrets.sarif"
+          for dir in leaky ignored; do cp "$IGNORED" "$RUNNER_TEMP/$dir/sca.sarif"; done
+          jq -e '[.runs[].results[] | select(.properties.severity != null)] == []' "$LEAKY"
+
+      - id: gate-leaky
+        continue-on-error: true
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/leaky
+      - id: gate-ignored
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/ignored
+
+      - name: Comprobar el bloqueo por secretos
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.gate-leaky.outcome }}
+          BLOCKING: ${{ steps.gate-leaky.outputs.blocking }}
+          FINDINGS: ${{ steps.leaky.outputs.findings }}
+          IGNORED: ${{ steps.gate-ignored.outputs.blocking }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = failure
+          test "$BLOCKING" = "$FINDINGS"
+          test "$IGNORED" = 0
+
   execute-scan-trivy:
     name: execute-scan (trivy)
     runs-on: ubuntu-latest
@@ -304,18 +342,31 @@ jobs:
           test "$NOTHING" = 0
 
       # El gate, con los resultados reales. Los secretos se simulan con un SARIF vacío.
+      # informative: solo los hallazgos reales medium y low, que no deben bloquear.
       - name: Preparar los resultados para el gate
         shell: bash
         env:
           SCA: ${{ steps.sca.outputs.sarif }}
+          IAC: ${{ steps.iac.outputs.sarif }}
           EMPTY: ${{ steps.nothing.outputs.sarif }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/clean" "$RUNNER_TEMP/vulnerable"
+          mkdir -p "$RUNNER_TEMP/clean" "$RUNNER_TEMP/vulnerable" "$RUNNER_TEMP/informative"
+          for dir in clean vulnerable informative; do cp "$EMPTY" "$RUNNER_TEMP/$dir/secrets.sarif"; done
           cp "$EMPTY" "$RUNNER_TEMP/clean/sca.sarif"
-          cp "$EMPTY" "$RUNNER_TEMP/clean/secrets.sarif"
-          cp "$EMPTY" "$RUNNER_TEMP/vulnerable/secrets.sarif"
           cp "$SCA" "$RUNNER_TEMP/vulnerable/sca.sarif"
+          cp "$IAC" "$RUNNER_TEMP/vulnerable/iac.sarif"
+          for control in sca iac; do
+            source="$SCA"; [ "$control" = iac ] && source="$IAC"
+            jq '.runs[].results |= map(select(.properties.severity == "medium" or .properties.severity == "low"))' "$source" > "$RUNNER_TEMP/informative/$control.sarif"
+          done
+          jq -se '[.[].runs[].results[]] | length > 0' "$RUNNER_TEMP"/informative/*.sarif
+
+          # Lo que debe bloquear según configs/policies/security.yml: gate.block y lo que no tiene severidad.
+          block="$(yq -o=json '.gate.block' configs/policies/security.yml)"
+          jq -s --argjson block "$block" '[.[].runs[].results[].properties.severity | select(. == null or IN($block[]))] | length' \
+            "$RUNNER_TEMP"/vulnerable/*.sarif > "$RUNNER_TEMP/expected"
+          test "$(cat "$RUNNER_TEMP/expected")" -gt 0
 
       - uses: ./.github/actions/security-gate
         with:
@@ -331,6 +382,11 @@ jobs:
         with:
           path: ${{ runner.temp }}/clean
           controls: iac
+      - id: informative
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/informative
+          controls: iac
 
       - name: Comprobar el bloqueo
         shell: bash
@@ -338,11 +394,13 @@ jobs:
           VULNERABLE: ${{ steps.vulnerable.outcome }}
           BLOCKING: ${{ steps.vulnerable.outputs.blocking }}
           MISSING: ${{ steps.missing.outcome }}
+          INFORMATIVE: ${{ steps.informative.outputs.blocking }}
         run: |
           set -euo pipefail
           test "$VULNERABLE" = failure
-          test "$BLOCKING" -gt 0
+          test "$BLOCKING" = "$(cat "$RUNNER_TEMP/expected")"
           test "$MISSING" = failure
+          test "$INFORMATIVE" = 0
 
   # Igual que ci.yml: valida la orquestación con los workflows y acciones de main. Los inputs son
   # los literales de §6.2. Cubre también secrets-scan, sca, iac-scan y security-gate: llamarlos
