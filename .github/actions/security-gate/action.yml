@@ -1,0 +1,34 @@
+name: security-gate
+description: >-
+  Aplica la política de configs/policies/security.yml a los SARIF de execute-scan.
+  Falla si hay hallazgos que bloquean o si falta el resultado de un control. §3.2 · SDF-53.
+
+inputs:
+  path:
+    description: Carpeta con los SARIF, uno por control (<control>.sarif).
+    required: true
+  controls:
+    description: "Controles que debían ejecutarse, separados por espacios, además de los obligatorios. P. ej.: iac."
+    required: false
+    default: ""
+
+outputs:
+  blocking:
+    description: Número de hallazgos que bloquean.
+    value: ${{ steps.gate.outputs.blocking }}
+
+runs:
+  using: composite
+  steps:
+    - name: Aplicar la política
+      id: gate
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SARIF_PATH: ${{ inputs.path }}
+        CONTROLS: ${{ inputs.controls }}
+      run: |
+        set -euo pipefail
+        # La política viene con el framework, en la misma versión que esta acción (ADR 0003).
+        policy="$(yq -o=json '.' "$ACTION_PATH/../../../configs/policies/security.yml")"
+        POLICY="$policy" node "$ACTION_PATH/gate.mjs"

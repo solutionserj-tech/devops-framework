@@ -126,22 +126,26 @@ describe("execute-scan: escáner", () => {
   });
 });
 
-/** Ejecuta un adapter con la herramienta simulada; la real se prueba en self-test.yml. */
-function scan(name: string, cwd: string, behaviour: string, control = "") {
+/** RUNNER_TEMP con la herramienta simulada ya instalada; la real se prueba en self-test.yml. */
+function fakeTool(name: string, behaviour: string) {
   const runnerTemp = temp();
   const version = /^VERSION=(.+)$/m.exec(readFileSync(adapter(name), "utf8"))![1];
   const bin = path.join(runnerTemp, `${name}-${version}`);
   mkdirSync(bin);
   writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\necho "args: $*"\n${behaviour}\n`);
   chmodSync(path.join(bin, name), 0o755);
+  return posix(runnerTemp);
+}
+
+function scan(name: string, cwd: string, behaviour: string, control: string) {
   return spawnSync("bash", [posix(adapter(name)), posix(temp()), control], {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, RUNNER_TEMP: posix(runnerTemp) },
+    env: { ...process.env, RUNNER_TEMP: fakeTool(name, behaviour) },
   });
 }
 
-const gitleaks = (cwd: string, behaviour = ":") => scan("gitleaks", cwd, behaviour);
+const gitleaks = (cwd: string, behaviour = ":") => scan("gitleaks", cwd, behaviour, "secrets");
 
 function repository() {
   const dir = temp();
@@ -151,7 +155,20 @@ function repository() {
   return dir;
 }
 
+it("dos análisis del mismo control en un job no se sobrescriben", () => {
+  const behaviour = `while [ "$1" != --output ]; do shift; done\necho '${sarif()}' > "$2"`;
+  const env = { SCANNER: "trivy", CONTROL: "sca", SCAN_PATH: ".", RUNNER_TEMP: fakeTool("trivy", behaviour) };
+  const [first, second] = [1, 2].map(() => runStep("execute-scan", "Ejecutar el escáner", temp(), env));
+  expect(first!.status, first!.stdout + first!.stderr).toBe(0);
+  expect(first!.outputs.sarif).toMatch(/\/sca\.sarif$/);
+  expect(second!.outputs.sarif).not.toBe(first!.outputs.sarif);
+});
+
 describe("adapter gitleaks", () => {
+  it("rechaza un control que no es el suyo", () => {
+    expect(scan("gitleaks", repository(), ":", "sca").stdout).toContain("Opciones: secrets.");
+  });
+
   it("analiza historial y archivos, siempre redactado y con las reglas de la organización", () => {
     const run = gitleaks(repository());
     expect(run.status, run.stdout + run.stderr).toBe(0);

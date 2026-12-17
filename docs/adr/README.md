@@ -18,6 +18,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0012](0012-controles-python.md) | Controles de CI en Python: comandos fijos con ruff y pytest | Aceptada | — | — |
 | [0013](0013-controles-maven.md) | Controles de CI en Maven: comandos fijos con Checkstyle, Failsafe y JaCoCo | Aceptada | — | — |
 | [0014](0014-adapters-seguridad.md) | Escáneres como adapters con SARIF común; Gitleaks y Trivy con la configuración del framework | Aceptada | SDF-54 | — |
+| [0015](0015-security-gate.md) | El gate bloquea `critical` y `high`, y exige el resultado de los controles obligatorios | Aceptada | SDF-53 | — |
 
 ## Formato
 

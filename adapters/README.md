@@ -16,12 +16,12 @@ Los runtimes y gestores de paquetes no están aquí: se definen en la Composite 
 
 Los ejecuta la Composite Action [`execute-scan`](../.github/actions/execute-scan/README.md) ([ADR 0014](../docs/adr/0014-adapters-seguridad.md)). Cada uno es una carpeta `security/<escáner>/` con un `scan.sh` que:
 
-- se ejecuta en la carpeta que se analiza y recibe en `$1` la carpeta donde deja uno o más `.sarif`, y en `$2` el control si cubre varios;
+- se ejecuta en la carpeta que se analiza y recibe en `$1` la carpeta donde deja uno o más `.sarif`, y en `$2` el control;
 - descarga una versión fija de la herramienta y comprueba su checksum;
 - termina en 0 haya o no hallazgos, falla si no pudo analizar y avisa si el análisis fue parcial;
 - nunca escribe valores de secretos, ni en el log ni en el SARIF.
 
 | Escáner | Control | Jira |
 |---|---|---|
-| `gitleaks` | Secretos, en archivos e historial | SDF-51 |
+| `gitleaks` | `secrets`: secretos, en archivos e historial | SDF-51 |
 | `trivy` | `sca`: dependencias · `iac`: infraestructura | SDF-50, SDF-52 |

@@ -185,6 +185,7 @@ jobs:
         uses: ./.github/actions/execute-scan
         with:
           scanner: gitleaks
+          control: secrets
 
       - name: Crear un repositorio con secretos
         shell: bash
@@ -204,6 +205,7 @@ jobs:
         uses: ./.github/actions/execute-scan
         with:
           scanner: gitleaks
+          control: secrets
           path: leaky
 
       - name: Comprobar la detección y que no se filtra el valor
@@ -227,6 +229,7 @@ jobs:
         uses: ./.github/actions/execute-scan
         with:
           scanner: gitleaks
+          control: secrets
           path: leaky
 
       - id: unknown
@@ -234,6 +237,7 @@ jobs:
         uses: ./.github/actions/execute-scan
         with:
           scanner: otro
+          control: secrets
 
       - name: Comprobar las excepciones y el escáner desconocido
         shell: bash
@@ -299,11 +303,58 @@ jobs:
           jq -e "$high"' | contains(["AWS-0107 insecure/terraform/main.tf", "AWS-0107 insecure/opentofu/main.tofu", "KSV-0017 insecure/k8s/pod.yaml"])' "$IAC"
           test "$NOTHING" = 0
 
-  # Igual que ci.yml: valida la orquestación con las acciones de main. sca.yml e
-  # iac-scan.yml se añaden tras el merge de sus adapters.
+      # El gate, con los resultados reales. Los secretos se simulan con un SARIF vacío.
+      - name: Preparar los resultados para el gate
+        shell: bash
+        env:
+          SCA: ${{ steps.sca.outputs.sarif }}
+          EMPTY: ${{ steps.nothing.outputs.sarif }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/clean" "$RUNNER_TEMP/vulnerable"
+          cp "$EMPTY" "$RUNNER_TEMP/clean/sca.sarif"
+          cp "$EMPTY" "$RUNNER_TEMP/clean/secrets.sarif"
+          cp "$EMPTY" "$RUNNER_TEMP/vulnerable/secrets.sarif"
+          cp "$SCA" "$RUNNER_TEMP/vulnerable/sca.sarif"
+
+      - uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/clean
+      - id: vulnerable
+        continue-on-error: true
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/vulnerable
+      - id: missing
+        continue-on-error: true
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/clean
+          controls: iac
+
+      - name: Comprobar el bloqueo
+        shell: bash
+        env:
+          VULNERABLE: ${{ steps.vulnerable.outcome }}
+          BLOCKING: ${{ steps.vulnerable.outputs.blocking }}
+          MISSING: ${{ steps.missing.outcome }}
+        run: |
+          set -euo pipefail
+          test "$VULNERABLE" = failure
+          test "$BLOCKING" -gt 0
+          test "$MISSING" = failure
+
+  # Igual que ci.yml: validan la orquestación con las acciones de main. security-gate.yml
+  # se añade tras el merge de su acción.
   secrets-scan-workflow:
     name: secrets-scan.yml
     uses: ./.github/workflows/secrets-scan.yml
+  sca-workflow:
+    name: sca.yml
+    uses: ./.github/workflows/sca.yml
+  iac-scan-workflow:
+    name: iac-scan.yml
+    uses: ./.github/workflows/iac-scan.yml
 
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
   # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
