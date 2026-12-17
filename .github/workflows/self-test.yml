@@ -168,6 +168,83 @@ jobs:
           test "$MISSING_CONTROL" = "failure"
           test "$UNSUPPORTED" = "failure"
 
+  # Los escáneres sobre este repositorio y sobre uno con un secreto falso. El secreto se
+  # genera aquí: si se versionara, GitHub y el propio control lo detectarían.
+  execute-scan:
+    name: execute-scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - id: clean
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: gitleaks
+
+      - name: Crear un repositorio con secretos
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="ghp_$(openssl rand -hex 18)"
+          echo "$token" > "$RUNNER_TEMP/token"
+          git init -q leaky && cd leaky
+          git config user.name self-test && git config user.email self-test@example.com
+          echo "token = \"$token\"" > deleted.txt && git add . && git commit -qm "usa $token"
+          git rm -q deleted.txt && git commit -qm "lo borra, pero sigue en el historial"
+          echo "token = \"$token\" # gitleaks:allow" > current.txt
+          printf '[allowlist]\npaths = [".*"]\n' > .gitleaks.toml
+          git add . && git commit -qm "intenta apagar el control"
+
+      - id: leaky
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: gitleaks
+          path: leaky
+
+      - name: Comprobar la detección y que no se filtra el valor
+        shell: bash
+        env:
+          CLEAN: ${{ steps.clean.outputs.findings }}
+          LEAKY: ${{ steps.leaky.outputs.findings }}
+          SARIF: ${{ steps.leaky.outputs.sarif }}
+        run: |
+          set -euo pipefail
+          test "$CLEAN" = 0
+          test "$LEAKY" = 2
+          jq -e '[.runs[].results[].locations[0].physicalLocation.artifactLocation.uri] | sort == ["leaky/current.txt", "leaky/deleted.txt"]' "$SARIF"
+          if grep -qFf "$RUNNER_TEMP/token" "$SARIF"; then
+            echo "::error::El SARIF contiene el valor del secreto."
+            exit 1
+          fi
+          printf 'current.txt:github-pat:1\ndeleted.txt:github-pat:1\n' > leaky/.gitleaksignore
+
+      - id: ignored
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: gitleaks
+          path: leaky
+
+      - id: unknown
+        continue-on-error: true
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: otro
+
+      - name: Comprobar las excepciones y el escáner desconocido
+        shell: bash
+        env:
+          IGNORED: ${{ steps.ignored.outputs.findings }}
+          UNKNOWN: ${{ steps.unknown.outcome }}
+        run: |
+          set -euo pipefail
+          test "$IGNORED" = 0
+          test "$UNKNOWN" = failure
+
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
   # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
   ci-workflow:

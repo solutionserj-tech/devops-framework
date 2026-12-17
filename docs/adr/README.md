@@ -17,6 +17,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0011](0011-adapters-en-yaml.md) | Adapters de CI en YAML (`setup-project`), sin motor propio | Aceptada | — | — |
 | [0012](0012-controles-python.md) | Controles de CI en Python: comandos fijos con ruff y pytest | Aceptada | — | — |
 | [0013](0013-controles-maven.md) | Controles de CI en Maven: comandos fijos con Checkstyle, Failsafe y JaCoCo | Aceptada | — | — |
+| [0014](0014-adapters-seguridad.md) | Escáneres como adapters con SARIF común; secretos con Gitleaks y reglas de la organización | Aceptada | SDF-54 | — |
 
 ## Formato
 
