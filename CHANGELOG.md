@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+Multi-stack: además de Node.js con pnpm, `ci.yml` admite npm, Python, Java y monorepos. Para actualizar basta con cambiar la versión, salvo si usas `structure: monorepo`: revisa «Changed».
+
 ### Added
 
 - `setup-project` prepara proyectos Node.js con npm: `npm ci`, caché y versión de npm configurable (SDF-40).

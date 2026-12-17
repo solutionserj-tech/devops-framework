@@ -2,7 +2,7 @@
 
 Workflows reutilizables y Composite Actions de GitHub Actions para estandarizar CI, CD, seguridad, calidad, observabilidad y gobernanza en los repositorios de `solutionserj-tech`.
 
-> **Estado:** en construcción (Fase 2 · Perfiles). Versión actual: `v0.3.0`, con CI para Node.js y pnpm, perfiles y estrategias de ramas. El tag `@v1` de los ejemplos llegará con `v1.0.0`; hasta entonces, usa `@v0.3.0`.
+> **Estado:** en construcción (Fase 3 · Multi-stack). Versión actual: `v0.4.0`, con CI para Node.js (npm y pnpm), Python (pip y uv), Java (Maven) y monorepos, perfiles y estrategias de ramas. El tag `@v1` de los ejemplos llegará con `v1.0.0`; hasta entonces, usa `@v0.4.0`.
 
 ## Cómo se consume
 
