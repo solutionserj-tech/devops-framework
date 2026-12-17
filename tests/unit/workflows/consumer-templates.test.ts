@@ -17,13 +17,16 @@ const list = (...p: string[]) => (exists(...p) ? readdirSync(path.join(repoRoot,
 /** Quita los comentarios de cabecera del fixture literal. */
 const body = (text: string) => text.replace(/^(#.*\n)+/, "");
 
-/** Ejemplos literales del §6 por workflow central. `iac-scan` no tiene ejemplo en la Propuesta. */
-const LITERALS: Record<string, string> = { ci: "section-06-1-ci.yml" };
+/** Ejemplos literales del §6 por workflow central. */
+const LITERALS: Record<string, string> = { ci: "section-06-1-ci.yml", security: "section-06-2-security.yml" };
+
+/** Capacidades que ejecuta otro workflow de la plantilla: llamarlas aparte las ejecutaría dos veces (§11). */
+const INCLUDED_IN: Record<string, string> = { "iac-scan": "security" };
 
 /** Tabla del §11: eventos que cada workflow debe tener y los que además puede tener. */
 const TRIGGERS: Record<string, { required: string[]; optional: string[] }> = {
   ci: { required: ["pull_request", "push"], optional: ["release", "workflow_dispatch"] },
-  "iac-scan": { required: ["pull_request", "push"], optional: ["schedule", "workflow_dispatch"] }, // fila Infrastructure
+  security: { required: ["pull_request", "push", "schedule"], optional: ["release", "workflow_dispatch"] },
 };
 
 interface Job {
@@ -64,10 +67,12 @@ describe.each(profiles)("perfil %s", (profile) => {
     expect(config).toMatchObject({ framework: { profile } });
   });
 
-  it("llama exactamente a las capacidades del perfil que ya tienen workflow central, una vez cada una", () => {
+  it("cubre las capacidades del perfil que ya tienen workflow central, una vez cada una", () => {
     const active = Object.entries(config.workflows as Record<string, boolean>).filter(([, on]) => on);
     const available = active.map(([name]) => name).filter((name) => exists(".github", "workflows", `${name}.yml`));
-    expect(templates.flatMap(calls).sort()).toEqual(available.sort());
+    const called = templates.flatMap(calls);
+    expect(called.sort()).toEqual(available.filter((name) => !INCLUDED_IN[name]).sort());
+    for (const name of available) if (INCLUDED_IN[name]) expect(called).toContain(INCLUDED_IN[name]);
   });
 
   it("no hay ejecuciones circulares: un workflow_run solo sigue a otro de la plantilla, sin ciclos", () => {
@@ -88,7 +93,7 @@ describe.each(profiles)("perfil %s", (profile) => {
     const { text, workflow } = template;
 
     const literal = LITERALS[calls(template)[0]!];
-    it.runIf(literal)("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
+    it("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
       const original = body(read("tests", "fixtures", "proposal", literal!));
       expect(original).toContain("ORG/devops-framework/");
       expect(text).toBe(original.replaceAll("ORG/", `${ORG}/`));

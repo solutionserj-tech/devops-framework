@@ -26,6 +26,11 @@ Hace checkout del repositorio caller, valida y resuelve `.devops/config.yml` y e
 | `runtime-version` | vacío | Sobrescribe `runtime.version`. |
 | `package-manager` | vacío | Sobrescribe `packageManager.name`. |
 | `package-manager-version` | vacío | Sobrescribe `packageManager.version`. |
+| `sast-enabled` | vacío | Sobrescribe `security.sast`. |
+| `sca-enabled` | vacío | Sobrescribe `security.sca`. |
+| `secrets-enabled` | vacío | Sobrescribe `security.secrets`. |
+| `container-scan-enabled` | vacío | Sobrescribe `security.container`. |
+| `iac-scan-enabled` | vacío | Sobrescribe `security.iac`. |
 | `working-directory` | `.` | Raíz del proyecto dentro del repositorio. Las rutas de `matrix` salen relativas a la raíz del repositorio (p. ej. `services/api`). |
 | `checkout` | `true` | Usa `false` solo si el job ya hizo checkout del caller. |
 

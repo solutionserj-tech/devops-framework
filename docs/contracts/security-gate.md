@@ -2,6 +2,8 @@
 
 Workflow reutilizable que decide si los hallazgos de seguridad bloquean (§3.2). Reúne los resultados de los demás controles de la misma ejecución y les aplica la política de la organización. Fase 4 · SDF-53.
 
+Normalmente no hace falta llamarlo: lo ejecuta [`security.yml`](security.md). Por separado, se usa así:
+
 ```yaml
 permissions:
   contents: read

@@ -107,7 +107,7 @@ describe("capacidades que el framework aún no incluye", () => {
     const { warnings } = expectOk(run(withProfile("standard")));
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({ severity: "warning", keyword: "capability", path: "workflows.cd" });
-    expect(warnings[0]!.message).toMatch(/cd, security, code-quality\.$/);
+    expect(warnings[0]!.message).toMatch(/cd, code-quality\.$/);
     expect(warnings[0]!.hint).toContain("configs/defaults/profiles/standard.yml");
   });
 
@@ -117,7 +117,6 @@ describe("capacidades que el framework aún no incluye", () => {
   });
 
   it("no avisa si existen los workflows de todas las capacidades activas", () => {
-    const root = tempFramework({ ".github/workflows/security.yml": "" });
-    expect(expectOk(run(MINIMAL, {}, root)).warnings).toEqual([]);
+    expect(expectOk(run(MINIMAL)).warnings).toEqual([]);
   });
 });

@@ -1,0 +1,20 @@
+# Literal de la Propuesta técnica v1.1, §6.2 (regla 0.5 del plan: sin cambios).
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  security:
+    uses: ORG/devops-framework/.github/workflows/security.yml@v1
+    with:
+      sast-enabled: true
+      sca-enabled: true
+      secrets-enabled: true
+      container-scan-enabled: true
+      iac-scan-enabled: true

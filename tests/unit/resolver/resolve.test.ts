@@ -118,6 +118,19 @@ describe("políticas obligatorias (ADR 0005)", () => {
     ]);
   });
 
+  it.each([
+    ["sca-enabled", "security.sca"],
+    ["secrets-enabled", "security.secrets"],
+  ])("falla si el input %s desactiva un control obligatorio", (input, key) => {
+    const { errors } = expectFail(run(MINIMAL, { [input]: "false" }));
+    expect(errors).toEqual([expect.objectContaining({ keyword: "policy", path: key })]);
+  });
+
+  it("los inputs de §6.2 activan y desactivan los controles opcionales", () => {
+    const inputs = { "sast-enabled": "false", "container-scan-enabled": "true", "iac-scan-enabled": "true" };
+    expect(expectOk(run(MINIMAL, inputs)).config).toMatchObject({ security: { sast: false, container: true, iac: true } });
+  });
+
   it("la política prevalece aunque un input gane a config.yml", () => {
     const root = tempFramework({
       "configs/policies/runtime.yml": `id: runtime-node

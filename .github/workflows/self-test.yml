@@ -344,17 +344,31 @@ jobs:
           test "$BLOCKING" -gt 0
           test "$MISSING" = failure
 
-  # Igual que ci.yml: validan la orquestación con las acciones de main. security-gate.yml
-  # se añade tras el merge de su acción.
-  secrets-scan-workflow:
-    name: secrets-scan.yml
-    uses: ./.github/workflows/secrets-scan.yml
-  sca-workflow:
-    name: sca.yml
-    uses: ./.github/workflows/sca.yml
-  iac-scan-workflow:
-    name: iac-scan.yml
-    uses: ./.github/workflows/iac-scan.yml
+  # Igual que ci.yml: valida la orquestación con los workflows y acciones de main. Los inputs son
+  # los literales de §6.2. Cubre también secrets-scan, sca, iac-scan y security-gate: llamarlos
+  # aparte en la misma ejecución repetiría los nombres de sus artifacts.
+  security-workflow:
+    name: security.yml
+    uses: ./.github/workflows/security.yml
+    with:
+      config-file: tests/fixtures/configs/valid/ci-disabled.yml
+      sast-enabled: true
+      sca-enabled: true
+      secrets-enabled: true
+      container-scan-enabled: true
+      iac-scan-enabled: true
+
+  security-workflow-outputs:
+    name: security.yml outputs
+    needs: security-workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar outputs
+        shell: bash
+        env:
+          BLOCKING: ${{ needs.security-workflow.outputs.blocking }}
+        run: test "$BLOCKING" = 0
 
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
   # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.

@@ -2,15 +2,15 @@
 
 Una carpeta por [perfil](../profiles.md), lista para copiar en la raíz de un repositorio: `.devops/config.yml` y los workflows hijos de `.github/workflows/`.
 
-| Perfil | CI | Otras capacidades del perfil (todavía sin workflow) |
-|---|---|---|
-| [`basic`](basic/) | ✅ | Security |
-| [`standard`](standard/) | ✅ | CD, Security, Code Quality |
-| [`advanced`](advanced/) | ✅ | CD, Security, Code Quality, Observability, DORA |
-| [`library`](library/) | ✅ | Security, Release, Artifact |
-| [`infrastructure`](infrastructure/) | No la incluye; sí IaC Scan | Infrastructure, Security, Compliance |
+| Perfil | CI | Security | Otras capacidades del perfil (todavía sin workflow) |
+|---|---|---|---|
+| [`basic`](basic/) | ✅ | ✅ | — |
+| [`standard`](standard/) | ✅ | ✅ | CD, Code Quality |
+| [`advanced`](advanced/) | ✅ | ✅ | CD, Code Quality, Observability, DORA |
+| [`library`](library/) | ✅ | ✅ | Release, Artifact |
+| [`infrastructure`](infrastructure/) | No la incluye | ✅, con IaC Scan | Infrastructure, Compliance |
 
-Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`, salvo `iac-scan.yml`, que no tiene ejemplo allí. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
+Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
 
 ## Incorporar un repositorio
 
@@ -24,6 +24,7 @@ Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos
 3. **Ajusta las ramas** de `on:` en los workflows a las de tu repositorio. No añadas pasos ni jobs propios. Si no trabajas con `main` y ramas de trabajo, elige también tu [estrategia de ramas](../branching.md).
 4. **Define los scripts** de los controles activos en `package.json`: `lint`, `build`, `test:unit` y `coverage` con los defaults; también `test:integration` en un `backend`. El script `coverage` debe generar `coverage/coverage-summary.json` (reporter json-summary de Istanbul; con Jest, `--coverageReporters=json-summary`).
 5. **Sube el lockfile** (`pnpm-lock.yaml`, o `package-lock.json` con npm).
+6. **Revisa los hallazgos de Security.** Bloquean los secretos, también los del historial, y las severidades `critical` y `high`. Cómo tratarlos y cómo anotar excepciones está en el [contrato](../contracts/security.md). `sast-enabled` y `container-scan-enabled` dejan un aviso: esos controles todavía no están disponibles.
 
 El framework es público (ADR 0002): cualquier repositorio lo puede usar sin tokens ni configuración. Solo si tu repositorio u organización restringe las acciones permitidas (*Allow select actions*), añade `solutionserj-tech/devops-framework/*`.
 

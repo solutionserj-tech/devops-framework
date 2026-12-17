@@ -5,12 +5,17 @@ import { splitPath } from "../paths";
 import { schemaAt } from "../schema";
 import type { Json, JsonObject } from "../types";
 
-/** Inputs que participan en la precedencia (§05, §6.1) y la clave de config.yml que sobrescriben. */
+/** Inputs que participan en la precedencia (§05, §6.1, §6.2) y la clave de config.yml que sobrescriben. */
 const INPUT_PATHS: Readonly<Record<string, string>> = {
   runtime: "runtime.language",
   "runtime-version": "runtime.version",
   "package-manager": "packageManager.name",
   "package-manager-version": "packageManager.version",
+  "sast-enabled": "security.sast",
+  "sca-enabled": "security.sca",
+  "secrets-enabled": "security.secrets",
+  "container-scan-enabled": "security.container",
+  "iac-scan-enabled": "security.iac",
 };
 
 /** Inputs del workflow por nombre. Vacío o ausente significa "no informado". */
