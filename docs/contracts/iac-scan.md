@@ -13,7 +13,7 @@ jobs:
 
 No lee `.devops/config.yml`: se ejecuta siempre que se llama ([ADR 0014](../adr/0014-adapters-seguridad.md)).
 
-**No bloquea por los hallazgos.** Los umbrales por severidad los aplicará `security-gate.yml` (SDF-53). Solo falla si no pudo analizar.
+**No bloquea por los hallazgos:** solo falla si no pudo analizar. Los umbrales por severidad los aplica [`security-gate.yml`](security-gate.md).
 
 ## Inputs
 
@@ -40,7 +40,7 @@ permissions:
 
 ## Artifacts
 
-`sarif-trivy-iac`: hallazgos en formato SARIF, durante 30 días.
+`sarif-iac`: hallazgos en formato SARIF, durante 30 días.
 
 ## Qué analiza
 

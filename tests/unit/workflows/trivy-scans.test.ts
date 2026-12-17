@@ -24,12 +24,12 @@ describe.each([
     expect(checkout.with).toEqual({ "persist-credentials": false });
     expect(scan.uses).toBe(`solutionserj-tech/devops-framework/.github/actions/execute-scan@${frameworkRef}`);
     expect(scan.with).toEqual({ scanner: "trivy", control });
-    expect(upload.with).toMatchObject({ name: `sarif-trivy-${control}`, "if-no-files-found": "error" });
+    expect(upload.with).toMatchObject({ name: `sarif-${control}`, "if-no-files-found": "error" });
     expect(rest).toEqual([]);
   });
 
   it("el contrato documenta sus outputs y su artifact", () => {
     for (const output of Object.keys(workflow.on.workflow_call.outputs)) expect(contract).toContain(`| \`${output}\` |`);
-    expect(contract).toContain(`\`sarif-trivy-${control}\``);
+    expect(contract).toContain(`\`sarif-${control}\``);
   });
 });

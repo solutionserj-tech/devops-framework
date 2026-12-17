@@ -1,0 +1,44 @@
+# Aplica la política de severidades a los hallazgos de los demás controles (§3.2 · SDF-53).
+# Contrato: docs/contracts/security-gate.md.
+name: security-gate
+
+on:
+  workflow_call:
+    inputs:
+      controls:
+        description: "Controles que debían ejecutarse, separados por espacios, además de los obligatorios (sca y secrets). P. ej.: iac."
+        type: string
+        required: false
+        default: ""
+    outputs:
+      blocking:
+        description: Número de hallazgos que bloquean.
+        value: ${{ jobs.gate.outputs.blocking }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-security-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      blocking: ${{ steps.gate.outputs.blocking }}
+    steps:
+      # Si un control no subió su SARIF, aquí no falla: lo detecta el gate.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sarif-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/sarif
+
+      - id: gate
+        uses: solutionserj-tech/devops-framework/.github/actions/security-gate@main
+        with:
+          path: ${{ runner.temp }}/sarif
+          controls: ${{ inputs.controls }}

@@ -17,6 +17,7 @@ Ejecuta un escáner de [`adapters/security/`](../../../adapters/README.md) y dej
   uses: solutionserj-tech/devops-framework/.github/actions/execute-scan@v1
   with:
     scanner: gitleaks
+    control: secrets
 - if: steps.scan.outputs.findings != '0'
   run: exit 1
 ```
@@ -28,14 +29,14 @@ Normalmente no hace falta usarla: la ejecutan [`secrets-scan.yml`](../../../docs
 | Input | Por defecto | Descripción |
 |---|---|---|
 | `scanner` | — (obligatorio) | Adapter que se ejecuta: `gitleaks` o `trivy`. |
-| `control` | `""` | Qué analiza `trivy`: `sca` (dependencias) o `iac` (infraestructura). |
+| `control` | — (obligatorio) | Qué se analiza: `secrets` con `gitleaks`; `sca` (dependencias) o `iac` (infraestructura) con `trivy`. |
 | `path` | `.` | Carpeta que se analiza. Con `gitleaks`, debe ser la raíz de un repositorio Git. |
 
 ## Outputs
 
 | Output | Contenido |
 |---|---|
-| `sarif` | Ruta absoluta del SARIF normalizado. Las rutas de los hallazgos parten de la raíz del repositorio. `properties.severity` es `critical`, `high`, `medium`, `low` o `unknown`; los secretos no la llevan. |
+| `sarif` | Ruta absoluta del SARIF normalizado, `<control>.sarif`. Cada ejecución usa su propia carpeta. Las rutas de los hallazgos parten de la raíz del repositorio. `properties.severity` es `critical`, `high`, `medium`, `low` o `unknown`; los secretos no la llevan. |
 | `findings` | Número de hallazgos, sin repetidos. |
 
 ## Requisitos

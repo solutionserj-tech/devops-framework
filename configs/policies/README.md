@@ -19,4 +19,6 @@ rules:
     reason: Cobertura mínima de la organización.
 ```
 
+`security.yml` tiene además `gate.block`: las severidades que bloquean en [`security-gate.yml`](../../docs/contracts/security-gate.md). Puede incluir `critical`, `high`, `medium`, `low` y `unknown`. Sus reglas `security.<control>: true` indican también qué controles exige el gate.
+
 Las excepciones legítimas se gestionan cambiando la política en este repositorio mediante un PR revisado, nunca desde el consumidor.

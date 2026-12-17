@@ -13,3 +13,7 @@ rules:
   - path: security.secrets
     equals: true
     reason: La detección de secretos es obligatoria en todos los repositorios (§13).
+# Severidades que bloquean en security-gate.yml. Las demás solo informan (ADR 0015).
+# Un hallazgo sin severidad, como un secreto, bloquea siempre.
+gate:
+  block: [critical, high]

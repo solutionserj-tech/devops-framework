@@ -23,11 +23,11 @@ describe("secrets-scan.yml", () => {
   it("descarga todo el historial y lo analiza con Gitleaks", () => {
     expect(checkout.with).toEqual({ "persist-credentials": false, "fetch-depth": 0 });
     expect(scan.uses).toBe(`solutionserj-tech/devops-framework/.github/actions/execute-scan@${frameworkRef}`);
-    expect(scan.with).toEqual({ scanner: "gitleaks" });
+    expect(scan.with).toEqual({ scanner: "gitleaks", control: "secrets" });
   });
 
   it("sube el SARIF antes de bloquear", () => {
-    expect(upload.with).toMatchObject({ name: "sarif-gitleaks", "if-no-files-found": "error" });
+    expect(upload.with).toMatchObject({ name: "sarif-secrets", "if-no-files-found": "error" });
     expect(gate.if).toBe("steps.scan.outputs.findings != '0'");
     expect(gate.run).toMatch(/exit 1\s*$/);
   });
@@ -35,6 +35,6 @@ describe("secrets-scan.yml", () => {
   it("el contrato documenta sus outputs, permisos y artifact", () => {
     for (const output of Object.keys(workflow.on.workflow_call.outputs)) expect(contract).toContain(`| \`${output}\` |`);
     expect(contract).toContain("contents: read");
-    expect(contract).toContain("sarif-gitleaks");
+    expect(contract).toContain("sarif-secrets");
   });
 });

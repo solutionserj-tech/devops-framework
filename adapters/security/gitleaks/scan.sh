@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Adapter de Gitleaks. Contrato en adapters/README.md: se ejecuta en la raíz que se analiza
+# Adapter de Gitleaks: scan.sh <salida> secrets. Contrato en adapters/README.md: se ejecuta en la raíz que se analiza
 # y deja uno o más SARIF en $1. Los hallazgos no son un error; no poder analizar, sí.
 set -euo pipefail
 
 VERSION=8.30.1
 SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb # linux_x64
 
-out="$1"
+out="$1" control="$2"
 adapter="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="$RUNNER_TEMP/gitleaks-$VERSION"
 
@@ -14,6 +14,8 @@ fail() {
   echo "::error title=Gitleaks::$1"
   exit 1
 }
+
+[ "$control" = secrets ] || fail "Control no disponible: '$control'. Opciones: secrets."
 
 # En un clon superficial el historial no se analizaría, y el control quedaría en verde.
 git rev-parse --verify --quiet HEAD >/dev/null || fail "No es un repositorio Git con commits: no se puede analizar el historial."

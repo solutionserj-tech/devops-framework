@@ -8,9 +8,8 @@ inputs:
     description: "Adapter de adapters/security que se ejecuta. Disponibles: gitleaks y trivy."
     required: true
   control:
-    description: "Qué se analiza, si el adapter cubre varios controles. Con trivy: sca o iac."
-    required: false
-    default: ""
+    description: "Control que se ejecuta, y nombre del SARIF. Con gitleaks: secrets. Con trivy: sca o iac."
+    required: true
   path:
     description: Carpeta que se analiza, relativa a la raíz del repositorio.
     required: false
@@ -46,4 +45,5 @@ runs:
         raw="$(mktemp -d "$RUNNER_TEMP/scan-XXXXXX")"
         trap 'rm -rf "$raw"' EXIT
         (cd "$SCAN_PATH" && bash "$adapters/$SCANNER/scan.sh" "$raw" "$CONTROL")
-        node "$ACTION_PATH/report.mjs" "$raw" "$RUNNER_TEMP/security/$SCANNER${CONTROL:+-$CONTROL}.sarif"
+        # Una carpeta por ejecución: un job puede analizar varias rutas con el mismo control.
+        node "$ACTION_PATH/report.mjs" "$raw" "$(mktemp -d "$RUNNER_TEMP/sarif-XXXXXX")/$CONTROL.sarif"

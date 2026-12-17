@@ -38,7 +38,7 @@ permissions:
 
 ## Artifacts
 
-`sarif-gitleaks`: hallazgos en formato SARIF, durante 30 días. Indica archivo, línea, regla y commit; nunca el valor.
+`sarif-secrets`: hallazgos en formato SARIF, durante 30 días. Indica archivo, línea, regla y commit; nunca el valor.
 
 ## Si encuentra un secreto
 
