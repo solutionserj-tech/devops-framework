@@ -17,12 +17,13 @@ const list = (...p: string[]) => (exists(...p) ? readdirSync(path.join(repoRoot,
 /** Quita los comentarios de cabecera del fixture literal. */
 const body = (text: string) => text.replace(/^(#.*\n)+/, "");
 
-/** Ejemplos literales del §6 por workflow central. */
+/** Ejemplos literales del §6 por workflow central. `iac-scan` no tiene ejemplo en la Propuesta. */
 const LITERALS: Record<string, string> = { ci: "section-06-1-ci.yml" };
 
 /** Tabla del §11: eventos que cada workflow debe tener y los que además puede tener. */
 const TRIGGERS: Record<string, { required: string[]; optional: string[] }> = {
   ci: { required: ["pull_request", "push"], optional: ["release", "workflow_dispatch"] },
+  "iac-scan": { required: ["pull_request", "push"], optional: ["schedule", "workflow_dispatch"] }, // fila Infrastructure
 };
 
 interface Job {
@@ -86,9 +87,9 @@ describe.each(profiles)("perfil %s", (profile) => {
   describe.each(templates)("$file", (template) => {
     const { text, workflow } = template;
 
-    it("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
-      const [name] = calls(template);
-      const original = body(read("tests", "fixtures", "proposal", LITERALS[name!]!));
+    const literal = LITERALS[calls(template)[0]!];
+    it.runIf(literal)("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
+      const original = body(read("tests", "fixtures", "proposal", literal!));
       expect(original).toContain("ORG/devops-framework/");
       expect(text).toBe(original.replaceAll("ORG/", `${ORG}/`));
     });

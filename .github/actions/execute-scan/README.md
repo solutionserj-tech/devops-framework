@@ -21,20 +21,21 @@ Ejecuta un escáner de [`adapters/security/`](../../../adapters/README.md) y dej
   run: exit 1
 ```
 
-Para detectar secretos en un repositorio, usa directamente [`secrets-scan.yml`](../../../docs/contracts/secrets-scan.md).
+Normalmente no hace falta usarla: la ejecutan [`secrets-scan.yml`](../../../docs/contracts/secrets-scan.md), [`sca.yml`](../../../docs/contracts/sca.md) e [`iac-scan.yml`](../../../docs/contracts/iac-scan.md).
 
 ## Inputs
 
 | Input | Por defecto | Descripción |
 |---|---|---|
-| `scanner` | — (obligatorio) | Adapter que se ejecuta. Disponible: `gitleaks`. |
+| `scanner` | — (obligatorio) | Adapter que se ejecuta: `gitleaks` o `trivy`. |
+| `control` | `""` | Qué analiza `trivy`: `sca` (dependencias) o `iac` (infraestructura). |
 | `path` | `.` | Carpeta que se analiza. Con `gitleaks`, debe ser la raíz de un repositorio Git. |
 
 ## Outputs
 
 | Output | Contenido |
 |---|---|
-| `sarif` | Ruta absoluta del SARIF normalizado. Las rutas de los hallazgos parten de la raíz del repositorio. |
+| `sarif` | Ruta absoluta del SARIF normalizado. Las rutas de los hallazgos parten de la raíz del repositorio. `properties.severity` es `critical`, `high`, `medium`, `low` o `unknown`; los secretos no la llevan. |
 | `findings` | Número de hallazgos, sin repetidos. |
 
 ## Requisitos

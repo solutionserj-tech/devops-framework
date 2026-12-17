@@ -245,6 +245,66 @@ jobs:
           test "$IGNORED" = 0
           test "$UNKNOWN" = failure
 
+  execute-scan-trivy:
+    name: execute-scan (trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Se generan aquí: versionados, Dependabot y el propio control los detectarían en este repositorio.
+      - name: Crear proyectos vulnerables
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p insecure/node insecure/terraform insecure/opentofu insecure/k8s nothing
+          jq -n '{name: "x", lockfileVersion: 3, packages: {"": {dependencies: {lodash: "4.17.15"}}, "node_modules/lodash": {version: "4.17.15"}}}' > insecure/node/package-lock.json
+          printf 'resource "aws_security_group_rule" "ssh" {\n  type        = "ingress"\n  from_port   = 22\n  to_port     = 22\n  protocol    = "tcp"\n  cidr_blocks = ["0.0.0.0/0"]\n}\n' |
+            tee insecure/terraform/main.tf > insecure/opentofu/main.tofu
+          printf 'apiVersion: v1\nkind: Pod\nmetadata: {name: x}\nspec:\n  containers:\n    - {name: x, image: nginx, securityContext: {privileged: true}}\n' > insecure/k8s/pod.yaml
+          printf 'severity: [LOW]\nscan:\n  skip-dirs: ["**"]\n' > trivy.yaml    # no debe tener efecto
+
+      - id: sca
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: trivy
+          control: sca
+          path: insecure
+      - id: iac
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: trivy
+          control: iac
+          path: insecure
+      - id: nothing
+        uses: ./.github/actions/execute-scan
+        with:
+          scanner: trivy
+          control: sca
+          path: nothing
+
+      - name: Comprobar la detección
+        shell: bash
+        env:
+          SCA: ${{ steps.sca.outputs.sarif }}
+          IAC: ${{ steps.iac.outputs.sarif }}
+          NOTHING: ${{ steps.nothing.outputs.findings }}
+        run: |
+          set -euo pipefail
+          high='[.runs[].results[] | select(.properties.severity == "high") | .ruleId + " " + .locations[0].physicalLocation.artifactLocation.uri]'
+          jq -e "$high"' | index("CVE-2021-23337 insecure/node/package-lock.json")' "$SCA"
+          jq -e "$high"' | contains(["AWS-0107 insecure/terraform/main.tf", "AWS-0107 insecure/opentofu/main.tofu", "KSV-0017 insecure/k8s/pod.yaml"])' "$IAC"
+          test "$NOTHING" = 0
+
+  # Igual que ci.yml: valida la orquestación con las acciones de main. sca.yml e
+  # iac-scan.yml se añaden tras el merge de sus adapters.
+  secrets-scan-workflow:
+    name: secrets-scan.yml
+    uses: ./.github/workflows/secrets-scan.yml
+
   # El reusable ci.yml completo sobre el fixture. Sus acciones internas resuelven
   # a @main (ADR 0003 §2): este job valida la orquestación, no las acciones del PR.
   ci-workflow:

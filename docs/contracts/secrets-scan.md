@@ -29,7 +29,12 @@ Ninguno.
 
 ## Permisos
 
-`contents: read`.
+El workflow hijo debe conceder como mínimo:
+
+```yaml
+permissions:
+  contents: read
+```
 
 ## Artifacts
 

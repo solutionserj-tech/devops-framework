@@ -1,0 +1,3 @@
+# Se pasa con --config para que Trivy no lea el trivy.yaml del repositorio, que
+# permitiría omitir carpetas o severidades (ADR 0005, ADR 0014).
+{}

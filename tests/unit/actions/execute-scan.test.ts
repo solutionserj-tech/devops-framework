@@ -7,7 +7,7 @@ import { repoRoot } from "../resolver/helpers";
 import { runStep } from "./helpers";
 
 const actionDir = path.join(repoRoot, ".github", "actions", "execute-scan");
-const adapter = path.join(repoRoot, "adapters", "security", "gitleaks", "scan.sh");
+const adapter = (name: string) => path.join(repoRoot, "adapters", "security", name, "scan.sh");
 const posix = (file: string) => file.split(path.sep).join("/");
 const temp = () => mkdtempSync(path.join(tmpdir(), "scan-"));
 
@@ -15,16 +15,17 @@ interface Finding {
   file: string;
   line?: number;
   commit?: string;
+  message?: string;
 }
 const sarif = (...findings: Finding[]) =>
   JSON.stringify({
     runs: [
       {
         tool: { driver: { name: "demo", rules: [{ id: "regla" }] } },
-        results: findings.map(({ file, line = 1, commit = "" }) => ({
+        results: findings.map(({ file, line = 1, commit = "", message = "hallazgo" }) => ({
           ruleId: "regla",
           ruleIndex: 0,
-          message: { text: "hallazgo" },
+          message: { text: message },
           locations: [{ physicalLocation: { artifactLocation: { uri: file }, region: { startLine: line } } }],
           partialFingerprints: { commitSha: commit, email: "alguien@example.com", commitMessage: "valor-secreto" },
         })),
@@ -55,8 +56,8 @@ describe("execute-scan: reporte", () => {
 
   it("une varios SARIF sin repetir hallazgos y conserva el commit", () => {
     const run = report({
-      "dir.sarif": sarif({ file: "a.txt", line: 3 }, { file: "b.txt" }),
-      "git.sarif": sarif({ file: "a.txt", line: 3, commit: "0123456789" }),
+      "1-git.sarif": sarif({ file: "a.txt", line: 3, commit: "0123456789" }),
+      "2-dir.sarif": sarif({ file: "a.txt", line: 3 }, { file: "b.txt" }),
     });
     expect(run.status).toBe(0);
     expect(run.outputs).toContain("findings=2\n");
@@ -64,6 +65,25 @@ describe("execute-scan: reporte", () => {
     expect(result.tool.driver.rules).toEqual([{ id: "regla" }]);
     expect(result.results[0].partialFingerprints).toEqual({ commitSha: "0123456789" });
     expect(run.stdout).toContain("::error title=demo,file=a.txt,line=3::regla en a.txt:3 (commit 0123456)");
+  });
+
+  it("conserva dos hallazgos del mismo análisis en la misma línea: pueden ser dos paquetes", () => {
+    expect(report({ "a.sarif": sarif({ file: "pom.xml" }, { file: "pom.xml" }) }).outputs).toContain("findings=2\n");
+  });
+
+  it("ordena por severidad, la guarda en el SARIF y resume el paquete", () => {
+    const vulnerability = (severity: string, fixed: string) =>
+      `Package: lodash\nInstalled Version: 4.17.15\nSeverity: ${severity}\nFixed Version: ${fixed}\nLink: [x](https://example.com)`;
+    const run = report({
+      "a.sarif": sarif({ file: "a", message: vulnerability("LOW", "") }, { file: "b", message: vulnerability("CRITICAL", "4.17.21") }),
+    });
+    const severities = JSON.parse(run.text).runs[0].results.map((r: { properties: { severity: string } }) => r.properties.severity);
+    expect(severities).toEqual(["critical", "low"]);
+    expect(run.summary).toContain("2 hallazgos (1 critical, 1 low)");
+    expect(run.summary).toContain("<code>lodash 4.17.15, corregido en 4.17.21</code>");
+    expect(run.summary).toContain("<code>lodash 4.17.15, sin corrección publicada</code>");
+    expect(run.stdout).toMatch(/^::error .*file=b/m);
+    expect(run.stdout).toMatch(/^::warning .*file=a/m);
   });
 
   it("descarta el mensaje y el correo del commit", () => {
@@ -95,26 +115,33 @@ describe("execute-scan: reporte", () => {
 
 describe("execute-scan: escáner", () => {
   it.each(["otro", "../security/gitleaks", "", "git leaks"])("rechaza '%s'", (scanner) => {
-    const run = runStep("execute-scan", "Ejecutar el escáner", temp(), { SCANNER: scanner, SCAN_PATH: ".", RUNNER_TEMP: posix(temp()) });
+    const run = runStep("execute-scan", "Ejecutar el escáner", temp(), {
+      SCANNER: scanner,
+      CONTROL: "",
+      SCAN_PATH: ".",
+      RUNNER_TEMP: posix(temp()),
+    });
     expect(run.status).toBe(1);
-    expect(run.stdout).toContain("Escáner no disponible. Opciones: gitleaks.");
+    expect(run.stdout).toContain("Escáner no disponible. Opciones: gitleaks trivy.");
   });
 });
 
-/** Ejecuta el adapter con un Gitleaks simulado; el real se prueba en self-test.yml. */
-function gitleaks(cwd: string, behaviour = ":") {
+/** Ejecuta un adapter con la herramienta simulada; la real se prueba en self-test.yml. */
+function scan(name: string, cwd: string, behaviour: string, control = "") {
   const runnerTemp = temp();
-  const version = /^VERSION=(.+)$/m.exec(readFileSync(adapter, "utf8"))![1];
-  const bin = path.join(runnerTemp, `gitleaks-${version}`);
+  const version = /^VERSION=(.+)$/m.exec(readFileSync(adapter(name), "utf8"))![1];
+  const bin = path.join(runnerTemp, `${name}-${version}`);
   mkdirSync(bin);
-  writeFileSync(path.join(bin, "gitleaks"), `#!/usr/bin/env bash\necho "args: $*"\n${behaviour}\n`);
-  chmodSync(path.join(bin, "gitleaks"), 0o755);
-  return spawnSync("bash", [posix(adapter), posix(temp())], {
+  writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\necho "args: $*"\n${behaviour}\n`);
+  chmodSync(path.join(bin, name), 0o755);
+  return spawnSync("bash", [posix(adapter(name)), posix(temp()), control], {
     cwd,
     encoding: "utf8",
     env: { ...process.env, RUNNER_TEMP: posix(runnerTemp) },
   });
 }
+
+const gitleaks = (cwd: string, behaviour = ":") => scan("gitleaks", cwd, behaviour);
 
 function repository() {
   const dir = temp();
@@ -159,5 +186,39 @@ describe("adapter gitleaks", () => {
 
   it("falla fuera de un repositorio Git", () => {
     expect(gitleaks(temp()).stdout).toContain("No es un repositorio Git");
+  });
+});
+
+describe("adapter trivy", () => {
+  const trivy = (control: string, behaviour: string) => scan("trivy", temp(), behaviour, control);
+  const FOUND = { sca: "INFO\\tNumber of language-specific files\\tnum=3", iac: "INFO\\tDetected config files\\tnum=12" };
+
+  it.each([
+    ["sca", "filesystem . --scanners vuln"],
+    ["iac", "config ."],
+  ] as const)("%s ejecuta 'trivy %s' sin leer el trivy.yaml del repositorio", (control, command) => {
+    const run = trivy(control, `printf '${FOUND[control]}\\n'`);
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(run.stdout).toContain(`args: ${command} --config `);
+    expect(run.stdout).toContain("adapters/security/trivy/trivy.yaml");
+    expect(run.stdout).not.toContain("::warning");
+  });
+
+  it.each(["sca", "iac"] as const)("%s avisa si no había nada que analizar", (control) => {
+    const run = trivy(control, `printf '${FOUND[control].replace(/\d+$/, "0")}\\n'`);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain(`::warning title=Trivy (${control})::No hay`);
+  });
+
+  it("avisa si faltan dependencias de Maven y no muestra el log de depuración", () => {
+    const run = trivy("sca", `printf '${FOUND.sca}\\nX\\tDEBUG\\t[pom] a:b:1 was not found in local/remote repositories\\n'`);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("sus dependencias transitivas no se analizaron");
+    expect(run.stdout).not.toContain("DEBUG");
+  });
+
+  it("falla si Trivy falla o el control no existe", () => {
+    expect(trivy("sca", "exit 1").status).not.toBe(0);
+    expect(trivy("otro", ":").stdout).toContain("Opciones: sca, iac.");
   });
 });

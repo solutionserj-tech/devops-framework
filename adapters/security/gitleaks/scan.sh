@@ -31,15 +31,16 @@ fi
 # --redact: los valores nunca llegan al log ni al SARIF.
 # --ignore-gitleaks-allow: las excepciones van en .gitleaksignore, no en comentarios del código.
 scan() {
-  local mode="$1" log="$out/$1.log"
-  shift
+  local name="$1" mode="$2" log="$out/$1.log"
+  shift 2
   "$bin/gitleaks" "$mode" . "$@" --config "$adapter/gitleaks.toml" --redact --ignore-gitleaks-allow \
-    --exit-code 0 --no-banner --no-color --report-format sarif --report-path "$out/$mode.sarif" 2>&1 | tee "$log"
+    --exit-code 0 --no-banner --no-color --report-format sarif --report-path "$out/$name.sarif" 2>&1 | tee "$log"
   # Si git falla, Gitleaks lo anota en el log, pero termina en 0 y sin hallazgos.
   if grep -q "ERR" "$log"; then fail "Gitleaks no pudo completar el análisis ($mode). Revisa el log."; fi
 }
 
-# Historial de la referencia que se analiza; no el de otras ramas.
-scan git --log-opts="--full-history HEAD"
+# Historial de la referencia que se analiza; no el de otras ramas. Va primero porque, si un
+# hallazgo está en los dos análisis, se conserva este, que indica el commit.
+scan 1-git git --log-opts="--full-history HEAD"
 # Archivos actuales: incluye lo que solo aparece en un commit de merge.
-scan dir
+scan 2-dir dir

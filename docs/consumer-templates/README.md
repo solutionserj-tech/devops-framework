@@ -8,9 +8,9 @@ Una carpeta por [perfil](../profiles.md), lista para copiar en la raíz de un re
 | [`standard`](standard/) | ✅ | CD, Security, Code Quality |
 | [`advanced`](advanced/) | ✅ | CD, Security, Code Quality, Observability, DORA |
 | [`library`](library/) | ✅ | Security, Release, Artifact |
-| [`infrastructure`](infrastructure/) | No la incluye | Infrastructure, Security, IaC Scan, Compliance |
+| [`infrastructure`](infrastructure/) | No la incluye; sí IaC Scan | Infrastructure, Security, Compliance |
 
-Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
+Cada plantilla nueva llegará junto con su workflow central. Los workflows hijos son **idénticos a los ejemplos de la Propuesta técnica §6**, con `ORG` sustituido por `solutionserj-tech`, salvo `iac-scan.yml`, que no tiene ejemplo allí. Las pruebas comprueban que no se aparten de ellos, que sus triggers sean los del §11 y que no haya ejecuciones duplicadas ni circulares.
 
 ## Incorporar un repositorio
 
