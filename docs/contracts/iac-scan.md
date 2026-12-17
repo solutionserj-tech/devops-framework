@@ -11,6 +11,8 @@ jobs:
     uses: solutionserj-tech/devops-framework/.github/workflows/iac-scan.yml@v1
 ```
 
+Normalmente no hace falta llamarlo: [`security.yml`](security.md) lo ejecuta si `security.iac` está activo.
+
 No lee `.devops/config.yml`: se ejecuta siempre que se llama ([ADR 0014](../adr/0014-adapters-seguridad.md)).
 
 **No bloquea por los hallazgos:** solo falla si no pudo analizar. Los umbrales por severidad los aplica [`security-gate.yml`](security-gate.md).

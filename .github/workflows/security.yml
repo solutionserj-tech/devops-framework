@@ -1,0 +1,114 @@
+# Coordinador de seguridad (§3.2, §6.2 · SDF-48). Contrato: docs/contracts/security.md.
+#
+# secrets · sca · resolve → iac            ⎫
+#                                          ⎬→ gate
+# sast y container todavía no están disponibles
+#
+# Los controles obligatorios no dependen de resolve: se ejecutan siempre (ADR 0005).
+name: security
+
+on:
+  workflow_call:
+    # Los *-enabled son texto, no boolean: un boolean sin informar llega como false.
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio. Los controles analizan siempre el repositorio completo.
+        type: string
+        required: false
+        default: "."
+      sast-enabled:
+        description: Sobrescribe security.sast. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      sca-enabled:
+        description: Sobrescribe security.sca. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      secrets-enabled:
+        description: Sobrescribe security.secrets. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      container-scan-enabled:
+        description: Sobrescribe security.container. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      iac-scan-enabled:
+        description: Sobrescribe security.iac. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+    outputs:
+      blocking:
+        description: Número de hallazgos que bloquean.
+        value: ${{ jobs.gate.outputs.blocking }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      iac: ${{ steps.config.outputs.config && fromJSON(steps.config.outputs.config).security.iac }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}
+          sast-enabled: ${{ inputs.sast-enabled }}
+          sca-enabled: ${{ inputs.sca-enabled }}
+          secrets-enabled: ${{ inputs.secrets-enabled }}
+          container-scan-enabled: ${{ inputs.container-scan-enabled }}
+          iac-scan-enabled: ${{ inputs.iac-scan-enabled }}
+
+      # Se avisa sin fallar, como con las capacidades: el ejemplo §6.2 los activa.
+      - name: Avisar de los controles no disponibles
+        shell: bash
+        env:
+          SECURITY: ${{ toJSON(fromJSON(steps.config.outputs.config).security) }}
+        run: |
+          missing="$(jq -r '[to_entries[] | select(.value and (.key == "sast" or .key == "container")) | .key] | join(", ")' <<< "$SECURITY")"
+          if [ -n "$missing" ]; then
+            message="Controles activos que esta versión del framework aún no incluye: $missing. No se ejecutan."
+            echo "::warning title=Controles no disponibles::$message"
+            echo "⚠️ $message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  secrets:
+    name: secrets
+    uses: solutionserj-tech/devops-framework/.github/workflows/secrets-scan.yml@main
+
+  sca:
+    name: sca
+    uses: solutionserj-tech/devops-framework/.github/workflows/sca.yml@main
+
+  iac:
+    name: iac
+    needs: resolve
+    if: needs.resolve.outputs.iac == 'true'
+    uses: solutionserj-tech/devops-framework/.github/workflows/iac-scan.yml@main
+
+  gate:
+    name: gate
+    needs: [resolve, secrets, sca, iac]
+    # También si un control falla: el gate indica cuál no dejó resultado.
+    if: ${{ !cancelled() }}
+    uses: solutionserj-tech/devops-framework/.github/workflows/security-gate.yml@main
+    with:
+      controls: ${{ needs.resolve.outputs.iac == 'true' && 'iac' || '' }}

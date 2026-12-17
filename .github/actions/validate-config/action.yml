@@ -25,6 +25,26 @@ inputs:
     description: Sobrescribe packageManager.version. Vacío = no informado.
     required: false
     default: ""
+  sast-enabled:
+    description: Sobrescribe security.sast. Vacío = no informado.
+    required: false
+    default: ""
+  sca-enabled:
+    description: Sobrescribe security.sca. Vacío = no informado.
+    required: false
+    default: ""
+  secrets-enabled:
+    description: Sobrescribe security.secrets. Vacío = no informado.
+    required: false
+    default: ""
+  container-scan-enabled:
+    description: Sobrescribe security.container. Vacío = no informado.
+    required: false
+    default: ""
+  iac-scan-enabled:
+    description: Sobrescribe security.iac. Vacío = no informado.
+    required: false
+    default: ""
   working-directory:
     description: Raíz del proyecto dentro del repositorio. Las rutas de `matrix` salen relativas a la raíz del repositorio.
     required: false
@@ -67,6 +87,11 @@ runs:
         INPUT_RUNTIME_VERSION: ${{ inputs.runtime-version }}
         INPUT_PACKAGE_MANAGER: ${{ inputs.package-manager }}
         INPUT_PACKAGE_MANAGER_VERSION: ${{ inputs.package-manager-version }}
+        INPUT_SAST_ENABLED: ${{ inputs.sast-enabled }}
+        INPUT_SCA_ENABLED: ${{ inputs.sca-enabled }}
+        INPUT_SECRETS_ENABLED: ${{ inputs.secrets-enabled }}
+        INPUT_CONTAINER_SCAN_ENABLED: ${{ inputs.container-scan-enabled }}
+        INPUT_IAC_SCAN_ENABLED: ${{ inputs.iac-scan-enabled }}
       run: |
         set -euo pipefail
         if ! command -v node >/dev/null 2>&1; then
@@ -80,4 +105,9 @@ runs:
         add_input runtime-version "$INPUT_RUNTIME_VERSION"
         add_input package-manager "$INPUT_PACKAGE_MANAGER"
         add_input package-manager-version "$INPUT_PACKAGE_MANAGER_VERSION"
+        add_input sast-enabled "$INPUT_SAST_ENABLED"
+        add_input sca-enabled "$INPUT_SCA_ENABLED"
+        add_input secrets-enabled "$INPUT_SECRETS_ENABLED"
+        add_input container-scan-enabled "$INPUT_CONTAINER_SCAN_ENABLED"
+        add_input iac-scan-enabled "$INPUT_IAC_SCAN_ENABLED"
         node "$FRAMEWORK_ROOT/scripts/dist/resolver.cjs" "${args[@]}"

@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/self-test.yml:
+    ignore:
+      # security.yml recibe los *-enabled como texto, y §6.2 los escribe como booleanos. GitHub
+      # convierte el valor al tipo del input, pero actionlint no lo tiene en cuenta.
+      - 'input ".+-enabled" is typed as string by reusable workflow'

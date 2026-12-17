@@ -17192,7 +17192,12 @@ var INPUT_PATHS = {
   runtime: "runtime.language",
   "runtime-version": "runtime.version",
   "package-manager": "packageManager.name",
-  "package-manager-version": "packageManager.version"
+  "package-manager-version": "packageManager.version",
+  "sast-enabled": "security.sast",
+  "sca-enabled": "security.sca",
+  "secrets-enabled": "security.secrets",
+  "container-scan-enabled": "security.container",
+  "iac-scan-enabled": "security.iac"
 };
 function parseInputs(inputs, schema) {
   const values = [];
