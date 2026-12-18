@@ -18,7 +18,7 @@ En Node.js, `package.json` define qué hace cada control (`lint`, `test:unit`…
   | `lint` | `ruff check .` |
   | `build` | `pip wheel` o `uv build`, en `dist/` |
   | `test:unit`, `test:integration`, `test:e2e` | `pytest tests/unit`, `tests/integration`, `tests/e2e` |
-  | `coverage` | `pytest tests/unit` con `pytest-cov`, en `coverage/coverage.json` |
+  | `coverage` | `pytest tests/unit` con `pytest-cov`, en `coverage/coverage.json` (y `coverage/coverage.xml` para SonarQube, ADR 0017) |
 
 - `ruff`, `pytest` y `pytest-cov` son **dependencias del proyecto**. Así la versión la fija el proyecto, y en local se usa la misma que en CI.
 - Las opciones se configuran en los archivos habituales (`pyproject.toml`, `ruff.toml`, `pytest.ini`).

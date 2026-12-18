@@ -63,7 +63,7 @@ Python no tiene scripts de proyecto, así que cada control ejecuta un comando fi
 | `lint` | `ruff check .` |
 | `build` | `pip wheel` o `uv build`; deja el paquete en `dist/` |
 | `test:unit` · `test:integration` · `test:e2e` | `pytest tests/unit` · `tests/integration` · `tests/e2e` |
-| `coverage` | `pytest tests/unit` con `pytest-cov`; genera `coverage/coverage.json` |
+| `coverage` | `pytest tests/unit` con `pytest-cov`; genera `coverage/coverage.json` y, para SonarQube, `coverage/coverage.xml` |
 
 Indica en `pyproject.toml` qué código se mide. Si no, la cobertura incluye también las propias pruebas:
 

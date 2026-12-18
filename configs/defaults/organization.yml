@@ -41,3 +41,5 @@ deployment:
 observability:
   deployment-events: false
   dora: false
+sonarqube:
+  enabled: false

@@ -257,6 +257,39 @@
           "examples": [{ "production": { "vars": ["API_URL"], "secrets": ["DEPLOY_ROLE_ARN"] } }]
         }
       }
+    },
+    "sonarqube": {
+      "description": "Análisis de SonarQube y su quality gate (§3.5, ADR 0017). Lo ejecuta sonarqube.yml. El token va en el secreto SONAR_TOKEN y la URL del servidor en la variable SONAR_HOST_URL.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "edition": {
+          "description": "cloud = SonarQube Cloud. community = Community Build, que solo analiza la rama principal. developer, enterprise y datacenter = ediciones de SonarQube Server con análisis de ramas y PR.",
+          "enum": ["cloud", "community", "developer", "enterprise", "datacenter"]
+        },
+        "organization": {
+          "description": "Clave de la organización en SonarQube Cloud.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "maxLength": 255
+        },
+        "project-key": {
+          "description": "Clave del proyecto. Por defecto, <owner>_<repo>, la que usa SonarQube Cloud al importar el repositorio. En un monorepo se le añade _<paquete>.",
+          "type": "string",
+          "pattern": "^(?=.*[A-Za-z_.:-])[A-Za-z0-9_.:-]{1,400}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
+          "then": { "properties": { "edition": true }, "required": ["edition"] }
+        },
+        {
+          "if": { "properties": { "edition": { "const": "cloud" } }, "required": ["edition"] },
+          "then": { "properties": { "organization": true }, "required": ["organization"] }
+        }
+      ]
     }
   },
   "$defs": {

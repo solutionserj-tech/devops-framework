@@ -17,7 +17,7 @@ case "$control" in
   test:unit) command=("${python[@]}" -m pytest tests/unit) ;;
   test:integration) command=("${python[@]}" -m pytest tests/integration) ;;
   test:e2e) command=("${python[@]}" -m pytest tests/e2e) ;;
-  coverage) command=("${python[@]}" -m pytest tests/unit --cov --cov-report=term --cov-report=json:coverage/coverage.json) ;;
+  coverage) command=("${python[@]}" -m pytest tests/unit --cov --cov-report=term --cov-report=json:coverage/coverage.json --cov-report=xml:coverage/coverage.xml) ;;
   *)
     echo "::error title=setup-project::Control desconocido: $control."
     exit 1

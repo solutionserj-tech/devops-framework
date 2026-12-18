@@ -5,6 +5,7 @@ import { build } from "esbuild";
 const entryPoints = {
   resolver: "scripts/src/resolver/cli.ts",
   variables: "scripts/src/variables/cli.ts",
+  sonarqube: "scripts/src/sonarqube/cli.ts",
 };
 
 for (const [name, entry] of Object.entries(entryPoints)) {
