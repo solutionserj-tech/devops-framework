@@ -628,3 +628,18 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       config-file: tests/fixtures/configs/valid/ci-disabled.yml
+
+  # code-quality.yml (SDF-56, ADR 0010). Con CI activo no repite lint ni coverage: si los
+  # ejecutase, fallarían, porque la configuración no define runtime. Sin CI, los ejecuta él.
+  code-quality-with-ci:
+    name: code-quality.yml (con CI)
+    uses: ./.github/workflows/code-quality.yml
+    with:
+      config-file: tests/fixtures/configs/valid/code-quality-with-ci.yml
+
+  code-quality-without-ci:
+    name: code-quality.yml (sin CI)
+    uses: ./.github/workflows/code-quality.yml
+    with:
+      config-file: tests/fixtures/projects/node-pnpm/.devops/without-ci.yml
+      working-directory: tests/fixtures/projects/node-pnpm

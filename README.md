@@ -62,7 +62,7 @@ En cada PR corren dos workflows:
 | Workflow | Qué comprueba |
 |---|---|
 | `framework-checks.yml` | Typecheck y pruebas, que `scripts/dist` corresponde a `scripts/src`, y `actionlint` sobre todos los workflows. |
-| `self-test.yml` | Las Composite Actions, `ci.yml`, `security.yml`, `config-validation.yml` y `variables-scan.yml` ejecutados de verdad sobre los proyectos de `tests/fixtures/projects/`, y `validate-config` con configuraciones válidas e inválidas. |
+| `self-test.yml` | Las Composite Actions, `ci.yml`, `code-quality.yml` con `lint.yml` y `coverage.yml`, `security.yml`, `config-validation.yml` y `variables-scan.yml` ejecutados de verdad sobre los proyectos de `tests/fixtures/projects/`, y `validate-config` con configuraciones válidas e inválidas. |
 
 ## Documentación
 
