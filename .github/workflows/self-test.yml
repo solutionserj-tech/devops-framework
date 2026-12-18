@@ -646,6 +646,15 @@ jobs:
       - run: ${{ steps.project.outputs.run }} coverage
         working-directory: ${{ env.FIXTURE }}
 
+      # Una vulnerabilidad conocida (cifrado débil, regla S5547) para el SAST. Solo existe en este job.
+      - name: Añadir una vulnerabilidad
+        shell: bash
+        run: |
+          cat > "$FIXTURE/src/cipher.js" <<'JS'
+          const crypto = require("crypto");
+          module.exports = (key, iv) => crypto.createCipheriv("des-ede-cbc", key, iv);
+          JS
+
       - name: Pull request (Community no lo analiza)
         id: pr
         uses: ./.github/actions/sonarqube-scan
@@ -657,6 +666,7 @@ jobs:
           event-name: pull_request
           ref: refs/pull/1/merge
           default-branch: main
+          sarif: ${{ runner.temp }}/pr/sast.sarif
 
       - name: Rama principal
         id: main
@@ -669,6 +679,7 @@ jobs:
           event-name: push
           ref: refs/heads/main
           default-branch: main
+          sarif: ${{ runner.temp }}/main/sast.sarif
 
       - name: Comprobar el análisis
         shell: bash
@@ -685,6 +696,50 @@ jobs:
           api() { curl -fs -u "admin:$PASSWORD" "$SONAR/api/$1"; }
           api "measures/component?component=$KEY&metricKeys=coverage" | jq -e '.component.measures[0].value | tonumber > 0' >/dev/null
           api "qualitygates/project_status?projectKey=$KEY" | jq -e '.projectStatus.status == "OK"' >/dev/null
+
+      - name: Comprobar el SARIF de SAST
+        shell: bash
+        env:
+          PR_SARIF: ${{ runner.temp }}/pr/sast.sarif
+          MAIN_SARIF: ${{ runner.temp }}/main/sast.sarif
+          PR_FINDINGS: ${{ steps.pr.outputs.findings }}
+          MAIN_FINDINGS: ${{ steps.main.outputs.findings }}
+          GATE: ${{ runner.temp }}/gate
+        run: |
+          set -euo pipefail
+          # Sin análisis, un SARIF vacío: el control terminó.
+          test "$PR_FINDINGS" = 0
+          jq -e '.runs[0].results == []' "$PR_SARIF" >/dev/null
+          # Con análisis, la vulnerabilidad añadida, con su severidad y su ruta desde la raíz del repositorio.
+          jq -e --arg uri "$FIXTURE/src/cipher.js" '.runs[0].results | any(
+            .ruleId == "javascript:S5547" and .properties.severity == "high"
+            and .locations[0].physicalLocation.artifactLocation.uri == $uri
+            and .locations[0].physicalLocation.region.startLine == 2)' "$MAIN_SARIF" >/dev/null
+          test "$MAIN_FINDINGS" = "$(jq '.runs[0].results | length' "$MAIN_SARIF")"
+          # Para el gate: el SARIF de SAST y los controles obligatorios sin hallazgos.
+          mkdir -p "$GATE"
+          cp "$MAIN_SARIF" "$GATE/sast.sarif"
+          cp "$PR_SARIF" "$GATE/sca.sarif"
+          cp "$PR_SARIF" "$GATE/secrets.sarif"
+
+      - name: El gate bloquea la vulnerabilidad
+        id: gate
+        continue-on-error: true
+        uses: ./.github/actions/security-gate
+        with:
+          path: ${{ runner.temp }}/gate
+          controls: sast
+
+      - name: Comprobar el gate
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.gate.outcome }}
+          BLOCKING: ${{ steps.gate.outputs.blocking }}
+          FINDINGS: ${{ steps.main.outputs.findings }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$BLOCKING" -ge 1
+          test "$BLOCKING" -le "$FINDINGS"
 
   ci-workflow-outputs:
     name: ci.yml outputs

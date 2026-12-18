@@ -21,6 +21,7 @@ Decisiones de la **Fase 0** del [plan de implementación](../PLAN_IMPLEMENTACION
 | [0015](0015-security-gate.md) | El gate bloquea `critical` y `high`, y exige el resultado de los controles obligatorios | Aceptada | SDF-53 | — |
 | [0016](0016-variables-sin-valores.md) | Validar variables y secretos sin leer sus valores: la presencia se evalúa en la expresión | Aceptada | SDF-57 | — |
 | [0017](0017-sonarqube-cloud-y-server.md) | SonarQube Cloud y Server con el mismo workflow; el análisis ejecuta su propio coverage | Aceptada | SDF-56 | — |
+| [0018](0018-sast-con-sonarqube.md) | SAST con el análisis de SonarQube: sus vulnerabilidades pasan al security gate en SARIF | Aceptada | SDF-49 | — |
 
 ## Formato
 

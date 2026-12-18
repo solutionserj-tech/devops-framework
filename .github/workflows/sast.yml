@@ -1,0 +1,48 @@
+# Análisis estático de seguridad (§3.2 · SDF-49). Contrato: docs/contracts/sast.md.
+#
+# sonarqube → artifact sarif-sast, que lee security-gate.yml
+#
+# El adapter es SonarQube (ADR 0009, 0018): es el mismo análisis de sonarqube.yml, que además deja sus
+# vulnerabilidades en SARIF. Quien lo llama decide si se ejecuta; security.yml lo hace con
+# security.sast y sonarqube.enabled activos.
+name: sast
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+      runs-on:
+        description: >-
+          Runner del análisis: una etiqueta o una lista JSON. Usa un runner propio si el servidor de
+          SonarQube no es accesible desde internet.
+        type: string
+        required: false
+        default: ubuntu-latest
+    secrets:
+      SONAR_TOKEN:
+        description: Token de SonarQube. Se pasa explícitamente, también desde otra organización.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  sonarqube:
+    name: sonarqube
+    uses: solutionserj-tech/devops-framework/.github/workflows/sonarqube.yml@main
+    with:
+      config-file: ${{ inputs.config-file }}
+      working-directory: ${{ inputs.working-directory }}
+      runs-on: ${{ inputs.runs-on }}
+      sarif: true
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

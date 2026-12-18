@@ -50,6 +50,7 @@ El workflow espera el resultado del quality gate y falla si no se cumple.
 | `package-manager` | string | `""` | Sobrescribe `packageManager.name`. |
 | `package-manager-version` | string | `""` | Sobrescribe `packageManager.version`. |
 | `runs-on` | string | `ubuntu-latest` | Runner del análisis: una etiqueta o una lista JSON, p. ej. `["self-hosted", "sonar"]`. Usa un runner propio si tu servidor no es accesible desde internet. |
+| `sarif` | boolean | `false` | Deja las vulnerabilidades en el artifact `sarif-sast` para `security-gate.yml`. Lo usa [`sast.yml`](sast.md). |
 
 ## Outputs
 
@@ -78,6 +79,7 @@ permissions:
 |---|---|---|
 | `resolve` | Siempre | Sí. Una configuración inválida se reporta con anotaciones en el archivo. |
 | `sonarqube` | `sonarqube.enabled` | Sí: sin token, sin servidor o si no se cumple el quality gate |
+| `sast` | `sarif` y `sonarqube.enabled`, aunque falle `sonarqube` | Sí, si falta el SARIF de alguna unidad |
 
 El job `sonarqube` se ejecuta una vez por unidad. Antes del análisis ejecuta el control `coverage` para enviar la cobertura, porque el quality gate la necesita.
 

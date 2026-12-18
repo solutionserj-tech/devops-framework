@@ -7,7 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 ### Added
 
 - `sonarqube.yml`: analiza el código con SonarQube Cloud o SonarQube Server y aplica su quality gate. Se configura en la nueva sección `sonarqube` de `.devops/config.yml`. Community Build solo analiza la rama principal (SDF-56, ADR 0017).
-- Composite Action `sonarqube-scan` (SDF-56).
+- Composite Action `sonarqube-scan` (SDF-56). Con `sarif`, deja además las vulnerabilidades del análisis en un SARIF (SDF-49).
+- `sast.yml`: análisis estático de seguridad con SonarQube. Es el mismo análisis de `sonarqube.yml`, y sus vulnerabilidades pasan a `security-gate.yml`, que bloquea las `critical` y `high` (SDF-49, ADR 0018).
 - `code-quality.yml`: coordina los controles de calidad. Delega en `lint.yml` y `coverage.yml`, que ejecutan los mismos jobs que CI con las mismas acciones. Si `workflows.ci` está activo, no los repite (SDF-56, ADR 0010). Las plantillas de `standard` y `advanced` ya lo incluyen.
 - `variables-scan.yml`: comprueba la convención de nombres, la presencia y las referencias de las variables y secretos que usa el repositorio, sin leer sus valores. Hay una plantilla opcional en `docs/consumer-templates/extras/` (SDF-57, ADR 0016).
 - `environment-validation.yml`: comprueba que existen las variables y secretos que necesita un entorno de GitHub, sin registrar un despliegue (SDF-57).

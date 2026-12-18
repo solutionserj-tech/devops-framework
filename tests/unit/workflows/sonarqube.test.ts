@@ -38,9 +38,10 @@ describe("sonarqube.yml", () => {
   });
 
   it("acepta los inputs de ci.yml y el runner", () => {
-    const { "runs-on": runsOn, ...rest } = on.workflow_call.inputs;
+    const { "runs-on": runsOn, sarif, ...rest } = on.workflow_call.inputs;
     expect(rest).toEqual(ci.on.workflow_call.inputs);
     expect(runsOn).toMatchObject({ type: "string", default: "ubuntu-latest" });
+    expect(sarif).toMatchObject({ type: "boolean", default: false });
     expect(jobs.sonarqube["runs-on"]).toBe("${{ startsWith(inputs.runs-on, '[') && fromJSON(inputs.runs-on) || inputs.runs-on }}");
   });
 
@@ -70,6 +71,24 @@ describe("sonarqube.yml", () => {
     expect(workflowText.match(/secrets\.SONAR_TOKEN/g)).toHaveLength(1);
   });
 
+  it("con sarif, cada unidad deja su SARIF con un nombre válido aunque la unidad tenga '/'", () => {
+    const scan = steps.find((s) => s.uses?.includes("/sonarqube-scan@"))!;
+    expect(scan.with!.sarif).toBe("${{ inputs.sarif && format('{0}/sast/sast.sarif', runner.temp) || '' }}");
+    const upload = steps.at(-1)!;
+    expect(upload.if).toBe("inputs.sarif && !cancelled()");
+    expect(upload.with).toMatchObject({ name: "sast-unit-${{ strategy.job-index }}", path: "${{ runner.temp }}/sast/sast.sarif" });
+  });
+
+  it("el job sast une los SARIF en el artifact sarif-sast que lee el gate, aunque falle el quality gate", () => {
+    const sast = jobs.sast;
+    expect(sast.needs).toEqual(["resolve", "sonarqube"]);
+    expect(sast.if).toMatch(/^\$\{\{ !cancelled\(\) && inputs\.sarif && needs\.resolve\.result == 'success' && /);
+    const steps: Step[] = sast.steps;
+    expect(steps[0]!.with).toMatchObject({ pattern: "sast-unit-*" });
+    expect(steps[1]!.run).toContain('jq length <<< "$MATRIX"');
+    expect(steps.at(-1)!.with).toMatchObject({ name: "sarif-sast", "if-no-files-found": "error" });
+  });
+
   it("su contrato documenta inputs, secrets y jobs", () => {
     expect(contractRows("Inputs")).toEqual(Object.keys(on.workflow_call.inputs).sort());
     expect(contractRows("Secrets")).toEqual(Object.keys(on.workflow_call.secrets).sort());
@@ -94,7 +113,7 @@ describe("acción sonarqube-scan", () => {
   it("el token solo llega al scanner, por entorno", () => {
     expect(scan.env).toEqual({ SONAR_TOKEN: "${{ inputs.token }}", SONAR_HOST_URL: "${{ steps.plan.outputs.host-url }}" });
     const withToken = steps.filter((s) => JSON.stringify(s).includes("inputs.token"));
-    expect(withToken.map((s) => s.name)).toEqual(["Comprobar el token", "Analizar con SonarQube"]);
+    expect(withToken.map((s) => s.name)).toEqual(["Comprobar el token", "Analizar con SonarQube", "Exportar las vulnerabilidades (SAST)"]);
   });
 
   it("sin token falla con un mensaje que explica cómo pasarlo", () => {
@@ -104,6 +123,19 @@ describe("acción sonarqube-scan", () => {
   });
 
   it("no analiza cuando el plan lo omite", () => {
-    for (const step of steps.slice(1)) expect(step.if).toBe("steps.plan.outputs.skip == ''");
+    for (const name of ["Comprobar el token", "Analizar con SonarQube"]) expect(steps.find((s) => s.name === name)!.if).toBe("steps.plan.outputs.skip == ''");
+  });
+
+  it("el scanner deja report-task.txt donde lo lee el paso SAST", () => {
+    expect(scan.with!.args).toBe("${{ steps.plan.outputs.args }} -Dsonar.working.directory=${{ runner.temp }}/sonarqube-scan");
+    const sast = steps.find((s) => s.id === "sast")!;
+    expect(sast.env!.REPORT_TASK).toBe("${{ runner.temp }}/sonarqube-scan/report-task.txt");
+  });
+
+  it("SAST exporta también si el quality gate falla o si no hubo análisis, pero no si el plan falló", () => {
+    const sast = steps.find((s) => s.id === "sast")!;
+    expect(sast.if).toBe("inputs.sarif != '' && !cancelled() && steps.plan.outcome == 'success'");
+    expect(sast.env).toMatchObject({ TOKEN: "${{ inputs.token }}", SKIP: "${{ steps.plan.outputs.skip }}", OUTPUT: "${{ inputs.sarif }}" });
+    expect(sast.run).toContain("scripts/dist/sonarqube-sast.cjs");
   });
 });

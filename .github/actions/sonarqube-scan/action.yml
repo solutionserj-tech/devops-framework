@@ -2,7 +2,8 @@ name: sonarqube-scan
 description: >-
   Analiza una unidad con SonarQube Cloud o SonarQube Server y espera su quality gate. Decide si se
   analiza (Community Build solo analiza la rama principal), el servidor y las propiedades, incluida
-  la cobertura que dejó el control coverage. §3.5 · SDF-56, ADR 0017.
+  la cobertura que dejó el control coverage. Con `sarif`, deja además las vulnerabilidades en un SARIF
+  para security-gate (SAST). §3.5 · SDF-56, ADR 0017 · §3.2 · SDF-49, ADR 0018.
 
 inputs:
   config:
@@ -36,6 +37,12 @@ inputs:
     description: Rama principal del repositorio.
     required: false
     default: ${{ github.event.repository.default_branch }}
+  sarif:
+    description: >-
+      Ruta del SARIF con las vulnerabilidades del análisis (SAST). Vacía = no se genera. Si no hay
+      análisis, como con Community Build en un PR, el SARIF queda sin resultados.
+    required: false
+    default: ""
 
 outputs:
   skip:
@@ -44,6 +51,9 @@ outputs:
   project-key:
     description: Clave del proyecto analizado.
     value: ${{ steps.plan.outputs.project-key }}
+  findings:
+    description: Vulnerabilidades en el SARIF; vacío si no se pidió `sarif`.
+    value: ${{ steps.sast.outputs.findings }}
 
 runs:
   using: composite
@@ -85,4 +95,23 @@ runs:
         SONAR_HOST_URL: ${{ steps.plan.outputs.host-url }}
       with:
         projectBaseDir: ${{ inputs.working-directory }}
-        args: ${{ steps.plan.outputs.args }}
+        # El scanner deja ahí report-task.txt, con la tarea del análisis que lee el paso SAST.
+        args: ${{ steps.plan.outputs.args }} -Dsonar.working.directory=${{ runner.temp }}/sonarqube-scan
+
+    # También si el quality gate falla: el análisis existe y el gate de seguridad necesita su resultado.
+    - name: Exportar las vulnerabilidades (SAST)
+      id: sast
+      if: inputs.sarif != '' && !cancelled() && steps.plan.outcome == 'success'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TOKEN: ${{ inputs.token }}
+        SKIP: ${{ steps.plan.outputs.skip }}
+        REPORT_TASK: ${{ runner.temp }}/sonarqube-scan/report-task.txt
+        OUTPUT: ${{ inputs.sarif }}
+        HOST_URL: ${{ steps.plan.outputs.host-url }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        FRAMEWORK_ROOT="$(cd "$ACTION_PATH/../../.." && pwd)"
+        node "$FRAMEWORK_ROOT/scripts/dist/sonarqube-sast.cjs"

@@ -7392,12 +7392,17 @@ function resolveWorkspace(option) {
   return import_node_path.default.resolve(option ?? process.env.GITHUB_WORKSPACE ?? process.cwd());
 }
 function runCli(engine, main2) {
-  try {
-    process.exitCode = main2();
-  } catch (err) {
+  const fail2 = (err) => {
     console.log(`::error title=Error interno ${engine}::${escapeData(err instanceof Error ? err.message : String(err))}`);
     console.error(err);
     process.exitCode = EXIT.internal;
+  };
+  try {
+    const code = main2();
+    if (typeof code === "number") process.exitCode = code;
+    else code.then((value) => process.exitCode = value, fail2);
+  } catch (err) {
+    fail2(err);
   }
 }
 

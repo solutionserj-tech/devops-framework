@@ -19,12 +19,17 @@ export function resolveWorkspace(option: string | undefined): string {
  * Ejecuta `main` y traduce su resultado a código de salida.
  * `engine` completa el título del error, p. ej. "del resolver".
  */
-export function runCli(engine: string, main: () => number): void {
-  try {
-    process.exitCode = main();
-  } catch (err) {
+export function runCli(engine: string, main: () => number | Promise<number>): void {
+  const fail = (err: unknown) => {
     console.log(`::error title=Error interno ${engine}::${escapeData(err instanceof Error ? err.message : String(err))}`);
     console.error(err);
     process.exitCode = EXIT.internal;
+  };
+  try {
+    const code = main();
+    if (typeof code === "number") process.exitCode = code;
+    else code.then((value) => (process.exitCode = value), fail);
+  } catch (err) {
+    fail(err);
   }
 }
