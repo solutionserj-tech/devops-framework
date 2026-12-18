@@ -13,6 +13,8 @@ export interface Diagnostic {
   file?: string;
   line?: number;
   col?: number;
+  /** Título de la anotación. Por defecto, el de un problema de configuración. */
+  title?: string;
 }
 
 type ErrorFields = Pick<Diagnostic, "keyword" | "message"> & Partial<Omit<Diagnostic, "severity">>;

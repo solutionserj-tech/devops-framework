@@ -1,0 +1,14 @@
+# Sección variables (SDF-57, ADR 0016): solo nombres.
+version: "1.0"
+project:
+  name: orders-api
+  type: backend
+workflows:
+  variables-scan: true
+variables:
+  vars: [API_URL]
+  secrets: [NPM_TOKEN]
+  environments:
+    production:
+      vars: [DEPLOY_REGION]
+      secrets: [DEPLOY_ROLE_ARN]

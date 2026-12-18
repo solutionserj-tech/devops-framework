@@ -228,9 +228,49 @@
         "deployment-events": { "type": "boolean" },
         "dora": { "type": "boolean" }
       }
+    },
+    "variables": {
+      "description": "Variables y secretos de GitHub que el repositorio necesita (§3.4, §6.4). Solo los nombres, nunca los valores. Los comprueban variables-scan.yml y environment-validation.yml.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vars": {
+          "description": "Variables de configuración (contexto `vars`) del repositorio o de la organización.",
+          "$ref": "#/$defs/names"
+        },
+        "secrets": {
+          "description": "Secretos del repositorio o de la organización.",
+          "$ref": "#/$defs/names"
+        },
+        "environments": {
+          "description": "Lo que cada entorno de GitHub necesita además de lo anterior. La clave es el nombre del entorno.",
+          "type": "object",
+          "propertyNames": { "minLength": 1, "maxLength": 255 },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "vars": { "$ref": "#/$defs/names" },
+              "secrets": { "$ref": "#/$defs/names" }
+            }
+          },
+          "examples": [{ "production": { "vars": ["API_URL"], "secrets": ["DEPLOY_ROLE_ARN"] } }]
+        }
+      }
     }
   },
   "$defs": {
+    "names": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "Nombre en MAYÚSCULAS con guiones bajos. GitHub reserva el prefijo GITHUB_.",
+        "type": "string",
+        "pattern": "^(?!GITHUB_)[A-Z][A-Z0-9_]*$",
+        "maxLength": 255,
+        "examples": ["NPM_TOKEN"]
+      }
+    },
     "toggle": {
       "type": "object",
       "additionalProperties": false,

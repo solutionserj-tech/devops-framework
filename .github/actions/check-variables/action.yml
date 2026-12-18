@@ -1,0 +1,69 @@
+name: check-variables
+description: >-
+  Compara las variables y secretos que el repositorio declara en .devops/config.yml y usa en sus
+  workflows con los que existen. Solo recibe nombres y su presencia (true o false), nunca valores. §3.4, §6.4 · SDF-57, ADR 0016.
+
+inputs:
+  mode:
+    description: "plan: nombres de las variables y secretos a comprobar. check: la comprobación."
+    required: true
+  config:
+    description: Configuración resuelta (output `config` de validate-config).
+    required: true
+  config-file:
+    description: Ruta de la configuración, para los mensajes.
+    required: false
+    default: .devops/config.yml
+  environment:
+    description: Entorno que se valida. Vacío = repositorio y organización.
+    required: false
+    default: ""
+  vars:
+    description: Output `vars` del paso plan.
+    required: false
+    default: "[]"
+  vars-present:
+    description: "check: presencia de cada nombre de `vars` ([\"true\", \"false\", …]), sin valores."
+    required: false
+    default: ""
+  secrets:
+    description: Output `secrets` del paso plan.
+    required: false
+    default: "[]"
+  secrets-present:
+    description: "check: presencia de cada nombre de `secrets`, sin valores. Vacío = no se comprueban."
+    required: false
+    default: ""
+
+outputs:
+  vars:
+    description: "plan: nombres de las variables a comprobar (JSON)."
+    value: ${{ steps.run.outputs.vars }}
+  secrets:
+    description: "plan: nombres de los secretos a comprobar (JSON)."
+    value: ${{ steps.run.outputs.secrets }}
+  missing:
+    description: "check: cuántas variables o secretos faltan."
+    value: ${{ steps.run.outputs.missing }}
+
+runs:
+  using: composite
+  steps:
+    - name: ${{ inputs.mode == 'plan' && 'Preparar la comprobación' || 'Comprobar variables y secretos' }}
+      id: run
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        MODE: ${{ inputs.mode }}
+        CONFIG: ${{ inputs.config }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        VARS: ${{ inputs.vars }}
+        VARS_PRESENT: ${{ inputs.vars-present }}
+        SECRETS: ${{ inputs.secrets }}
+        SECRETS_PRESENT: ${{ inputs.secrets-present }}
+      run: |
+        set -euo pipefail
+        # ADR 0003: el bundle está en la misma versión del framework que esta acción.
+        FRAMEWORK_ROOT="$(cd "$ACTION_PATH/../../.." && pwd)"
+        node "$FRAMEWORK_ROOT/scripts/dist/variables.cjs" "$MODE" --config-file "$CONFIG_FILE" --environment "$ENVIRONMENT"

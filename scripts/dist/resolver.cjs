@@ -16678,7 +16678,7 @@ function annotation(d) {
     d.file && `file=${escapeProperty(d.file)}`,
     d.line && `line=${d.line}`,
     d.col && `col=${d.col}`,
-    `title=${escapeProperty(d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n")}`
+    `title=${escapeProperty(d.title ?? (d.severity === "error" ? "Configuraci\xF3n inv\xE1lida" : "Aviso de configuraci\xF3n"))}`
   ].filter(Boolean);
   const body = d.hint ? `${d.message}
 ${d.hint}` : d.message;

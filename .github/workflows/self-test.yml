@@ -416,6 +416,122 @@ jobs:
       container-scan-enabled: true
       iac-scan-enabled: true
 
+  # La forma en que variables-scan.yml y environment-validation.yml comprueban la presencia
+  # (ADR 0016): un nombre que existe, uno que no y un hueco vacío. Solo llega true o false.
+  variables-expressions:
+    name: variables (expresiones)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar la presencia sin leer valores
+        shell: bash
+        env:
+          EXISTS: ${{ secrets[fromJSON('["GITHUB_TOKEN"]')[0]] != '' }}
+          MISSING_SECRET: ${{ secrets[fromJSON('["SELF_TEST_MISSING"]')[0]] != '' }}
+          MISSING_VAR: ${{ vars[fromJSON('["SELF_TEST_MISSING"]')[0]] != '' }}
+          EMPTY_SLOT: ${{ vars[fromJSON('[]')[0]] != '' }}
+          SHORT_CIRCUIT: ${{ false && secrets[fromJSON('["GITHUB_TOKEN"]')[0]] != '' }}
+        run: |
+          set -euo pipefail
+          test "$EXISTS" = true
+          test "$MISSING_SECRET" = false
+          test "$MISSING_VAR" = false
+          test "$EMPTY_SLOT" = false
+          test "$SHORT_CIRCUIT" = false
+
+  # La acción sobre una configuración con variables, con la presencia simulada.
+  check-variables:
+    name: check-variables
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout del framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: config
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: tests/fixtures/configs/valid/variables.yml
+          checkout: "false"
+
+      - id: plan
+        uses: ./.github/actions/check-variables
+        with:
+          mode: plan
+          config: ${{ steps.config.outputs.config }}
+      - id: complete
+        uses: ./.github/actions/check-variables
+        with:
+          mode: check
+          config: ${{ steps.config.outputs.config }}
+          vars: ${{ steps.plan.outputs.vars }}
+          vars-present: '["true"]'
+          secrets: ${{ steps.plan.outputs.secrets }}
+          secrets-present: '["true"]'
+      - id: missing
+        continue-on-error: true
+        uses: ./.github/actions/check-variables
+        with:
+          mode: check
+          config: ${{ steps.config.outputs.config }}
+          vars: ${{ steps.plan.outputs.vars }}
+          vars-present: '["false"]'
+      - id: production
+        uses: ./.github/actions/check-variables
+        with:
+          mode: plan
+          config: ${{ steps.config.outputs.config }}
+          environment: production
+      - id: undeclared
+        continue-on-error: true
+        uses: ./.github/actions/check-variables
+        with:
+          mode: plan
+          config: ${{ steps.config.outputs.config }}
+          environment: prod
+
+      - name: Comprobar resultados
+        shell: bash
+        env:
+          VARS: ${{ steps.plan.outputs.vars }}
+          SECRETS: ${{ steps.plan.outputs.secrets }}
+          COMPLETE: ${{ steps.complete.outputs.missing }}
+          MISSING: ${{ steps.missing.outcome }}
+          MISSING_COUNT: ${{ steps.missing.outputs.missing }}
+          PRODUCTION: ${{ steps.production.outputs.vars }}${{ steps.production.outputs.secrets }}
+          UNDECLARED: ${{ steps.undeclared.outcome }}
+        run: |
+          set -euo pipefail
+          test "$VARS" = '["API_URL"]'
+          test "$SECRETS" = '["NPM_TOKEN"]'
+          test "$COMPLETE" = 0
+          test "$MISSING" = failure
+          test "$MISSING_COUNT" = 1
+          test "$PRODUCTION" = '["DEPLOY_REGION"]["DEPLOY_ROLE_ARN"]'
+          test "$UNDECLARED" = failure
+
+  # El resolver como workflow independiente. variables-scan.yml usa check-variables de main:
+  # su ejecución completa se añade aquí tras el merge.
+  config-validation:
+    name: config-validation.yml
+    uses: ./.github/workflows/config-validation.yml
+    with:
+      config-file: tests/fixtures/configs/valid/minimal.yml
+
+  config-validation-outputs:
+    name: config-validation.yml outputs
+    needs: config-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar outputs
+        shell: bash
+        env:
+          CONFIG: ${{ needs.config-validation.outputs.config }}
+        run: echo "$CONFIG" | jq -e '.project.name == "node-api"' >/dev/null
+
   security-workflow-outputs:
     name: security.yml outputs
     needs: security-workflow
