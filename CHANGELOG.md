@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ### Added
 
+- `code-quality.yml`: coordina los controles de calidad. Delega en `lint.yml` y `coverage.yml`, que ejecutan los mismos jobs que CI con las mismas acciones. Si `workflows.ci` está activo, no los repite (SDF-56, ADR 0010). Las plantillas de `standard` y `advanced` ya lo incluyen.
 - `variables-scan.yml`: comprueba la convención de nombres, la presencia y las referencias de las variables y secretos que usa el repositorio, sin leer sus valores. Hay una plantilla opcional en `docs/consumer-templates/extras/` (SDF-57, ADR 0016).
 - `environment-validation.yml`: comprueba que existen las variables y secretos que necesita un entorno de GitHub, sin registrar un despliegue (SDF-57).
 - `config-validation.yml`: valida y resuelve `.devops/config.yml` como workflow independiente (SDF-57).

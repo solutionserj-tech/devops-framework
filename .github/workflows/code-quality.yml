@@ -1,0 +1,111 @@
+# Code Quality reutilizable (§3.5 · SDF-56). Contrato: docs/contracts/code-quality.md.
+#
+# resolve → lint.yml · coverage.yml
+#
+# Coordina los controles de calidad. Lint y coverage son de CI (ADR 0010): solo se ejecutan aquí
+# si la configuración tiene workflows.ci desactivado, para no ejecutarlos dos veces.
+name: code-quality
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+      runtime:
+        description: Sobrescribe runtime.language. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      runtime-version:
+        description: Sobrescribe runtime.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager:
+        description: Sobrescribe packageManager.name. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager-version:
+        description: Sobrescribe packageManager.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-code-quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.config-file }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # Se compara el JSON como texto: en las expresiones, null == false es true.
+      enabled: ${{ steps.config.outputs.config != '' && toJSON(fromJSON(steps.config.outputs.config).workflows.code-quality) != 'false' }}
+      # Lint y coverage los ejecuta CI si está activo (ADR 0010).
+      own: ${{ steps.config.outputs.config != '' && toJSON(fromJSON(steps.config.outputs.config).workflows.ci) == 'false' }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}
+          runtime: ${{ inputs.runtime }}
+          runtime-version: ${{ inputs.runtime-version }}
+          package-manager: ${{ inputs.package-manager }}
+          package-manager-version: ${{ inputs.package-manager-version }}
+
+      - name: Resumen
+        shell: bash
+        env:
+          ENABLED: ${{ toJSON(fromJSON(steps.config.outputs.config).workflows.code-quality) != 'false' }}
+          OWN: ${{ toJSON(fromJSON(steps.config.outputs.config).workflows.ci) == 'false' }}
+        run: |
+          if [ "$ENABLED" != true ]; then
+            message="La configuración tiene workflows.code-quality desactivado, directamente o por su perfil: no se ejecuta ningún control."
+            echo "::notice title=Code Quality desactivado::$message"
+            echo "⏭️ $message" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$OWN" != true ]; then
+            message="Lint y coverage los ejecuta CI (workflows.ci activo): Code Quality no los repite."
+            echo "::notice title=Code Quality::$message"
+            echo "ℹ️ $message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  lint:
+    name: lint
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && needs.resolve.outputs.own == 'true'
+    uses: solutionserj-tech/devops-framework/.github/workflows/lint.yml@main
+    with:
+      config-file: ${{ inputs.config-file }}
+      working-directory: ${{ inputs.working-directory }}
+      runtime: ${{ inputs.runtime }}
+      runtime-version: ${{ inputs.runtime-version }}
+      package-manager: ${{ inputs.package-manager }}
+      package-manager-version: ${{ inputs.package-manager-version }}
+
+  coverage:
+    name: coverage
+    needs: resolve
+    if: needs.resolve.outputs.enabled == 'true' && needs.resolve.outputs.own == 'true'
+    uses: solutionserj-tech/devops-framework/.github/workflows/coverage.yml@main
+    with:
+      config-file: ${{ inputs.config-file }}
+      working-directory: ${{ inputs.working-directory }}
+      runtime: ${{ inputs.runtime }}
+      runtime-version: ${{ inputs.runtime-version }}
+      package-manager: ${{ inputs.package-manager }}
+      package-manager-version: ${{ inputs.package-manager-version }}

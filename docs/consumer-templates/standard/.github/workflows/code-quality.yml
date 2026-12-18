@@ -1,0 +1,14 @@
+# Lint y coverage los ejecuta CI (ADR 0010): con workflows.ci activo, este workflow no los repite.
+name: Code Quality
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  code-quality:
+    uses: solutionserj-tech/devops-framework/.github/workflows/code-quality.yml@v1
+    with:
+      config-file: .devops/config.yml

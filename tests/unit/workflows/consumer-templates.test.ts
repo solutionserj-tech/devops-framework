@@ -27,6 +27,7 @@ const INCLUDED_IN: Record<string, string> = { "iac-scan": "security" };
 const TRIGGERS: Record<string, { required: string[]; optional: string[] }> = {
   ci: { required: ["pull_request", "push"], optional: ["release", "workflow_dispatch"] },
   security: { required: ["pull_request", "push", "schedule"], optional: ["release", "workflow_dispatch"] },
+  "code-quality": { required: ["pull_request", "push"], optional: ["release", "workflow_dispatch"] },
   "variables-scan": { required: ["pull_request", "push"], optional: ["schedule", "workflow_dispatch"] },
 };
 
@@ -146,8 +147,9 @@ describe.each(profiles)("perfil %s", (profile) => {
   describe.each(templates)("$file", (template) => {
     const { text, workflow } = template;
 
+    // La Propuesta solo tiene ejemplo literal de algunos workflows (§6).
     const literal = LITERALS[calls(template)[0]!];
-    it("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
+    it.runIf(literal)("es el ejemplo literal de la Propuesta con ORG sustituido", () => {
       const original = body(read("tests", "fixtures", "proposal", literal!));
       expect(original).toContain("ORG/devops-framework/");
       expect(text).toBe(original.replaceAll("ORG/", `${ORG}/`));
