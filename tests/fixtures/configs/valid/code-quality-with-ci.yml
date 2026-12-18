@@ -1,0 +1,8 @@
+# Code Quality con CI activo (SDF-56, ADR 0010): lint y coverage son de CI, así que
+# code-quality.yml solo debe ejecutar resolve. Sin runtime, cualquier control fallaría.
+version: "1.0"
+project:
+  name: orders-api
+  type: backend
+framework:
+  profile: standard

@@ -1,0 +1,16 @@
+# Code Quality sin CI (SDF-56, ADR 0010): code-quality.yml ejecuta él mismo lint y coverage.
+version: "1.0"
+project:
+  name: node-pnpm
+  type: backend
+framework:
+  profile: standard
+runtime:
+  language: node
+packageManager:
+  name: pnpm
+workflows:
+  ci: false
+ci:
+  tests:
+    integration: { enabled: false, required: false }
