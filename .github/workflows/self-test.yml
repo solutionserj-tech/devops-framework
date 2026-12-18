@@ -532,6 +532,28 @@ jobs:
           CONFIG: ${{ needs.config-validation.outputs.config }}
         run: echo "$CONFIG" | jq -e '.project.name == "node-api"' >/dev/null
 
+  # El reusable variables-scan.yml completo, con los secretos: este repositorio no declara ni usa
+  # variables, así que debe terminar sin faltantes. Su acción interna resuelve a @main (ADR 0003 §2).
+  variables-scan:
+    name: variables-scan.yml
+    uses: ./.github/workflows/variables-scan.yml
+    with:
+      config-file: tests/fixtures/configs/valid/section-04-profile.yml
+      check-secrets: true
+    secrets: inherit
+
+  variables-scan-outputs:
+    name: variables-scan.yml outputs
+    needs: variables-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar outputs
+        shell: bash
+        env:
+          MISSING: ${{ needs.variables-scan.outputs.missing }}
+        run: test "$MISSING" = 0
+
   security-workflow-outputs:
     name: security.yml outputs
     needs: security-workflow
