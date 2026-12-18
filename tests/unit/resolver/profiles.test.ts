@@ -107,7 +107,7 @@ describe("capacidades que el framework aún no incluye", () => {
     const { warnings } = expectOk(run(withProfile("standard")));
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({ severity: "warning", keyword: "capability", path: "workflows.cd" });
-    expect(warnings[0]!.message).toMatch(/cd, code-quality\.$/);
+    expect(warnings[0]!.message).toMatch(/: cd\.$/);
     expect(warnings[0]!.hint).toContain("configs/defaults/profiles/standard.yml");
   });
 

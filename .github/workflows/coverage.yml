@@ -1,0 +1,98 @@
+# Coverage reutilizable (§3.5 · SDF-56). Contrato: docs/contracts/coverage.md.
+#
+# resolve → coverage
+#
+# El mismo control que el job coverage de ci.yml, con las mismas acciones y el mismo umbral,
+# ci.tests.coverage.threshold (ADR 0010): sirve para ejecutarlo sin CI. Si el repositorio usa
+# ci.yml, el coverage ya lo hace CI.
+name: coverage
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+      runtime:
+        description: Sobrescribe runtime.language. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      runtime-version:
+        description: Sobrescribe runtime.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager:
+        description: Sobrescribe packageManager.name. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager-version:
+        description: Sobrescribe packageManager.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.config.outputs.config }}
+      matrix: ${{ steps.config.outputs.matrix }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}
+          runtime: ${{ inputs.runtime }}
+          runtime-version: ${{ inputs.runtime-version }}
+          package-manager: ${{ inputs.package-manager }}
+          package-manager-version: ${{ inputs.package-manager-version }}
+
+      - name: Coverage desactivado
+        if: "!fromJSON(steps.config.outputs.config).ci.tests.coverage.enabled"
+        shell: bash
+        run: |
+          message="La configuración tiene ci.tests.coverage.enabled desactivado: no se ejecuta."
+          echo "::notice title=Coverage desactivado::$message"
+          echo "⏭️ $message" >> "$GITHUB_STEP_SUMMARY"
+
+  coverage:
+    name: coverage (${{ matrix.unit.name }})
+    needs: resolve
+    if: fromJSON(needs.resolve.outputs.config).ci.tests.coverage.enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: project
+        uses: solutionserj-tech/devops-framework/.github/actions/setup-project@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - run: ${{ steps.project.outputs.run }} coverage
+        working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/check-coverage@main
+        with:
+          threshold: ${{ fromJSON(needs.resolve.outputs.config).ci.tests.coverage.threshold }}
+          working-directory: ${{ matrix.unit.path }}

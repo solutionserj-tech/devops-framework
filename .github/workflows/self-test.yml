@@ -555,6 +555,21 @@ jobs:
       runtime: node
       package-manager: pnpm
 
+  # lint.yml y coverage.yml, los envoltorios de Code Quality (ADR 0010), sobre el mismo fixture.
+  lint-workflow:
+    name: lint.yml (node-pnpm)
+    uses: ./.github/workflows/lint.yml
+    with:
+      config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+      working-directory: tests/fixtures/projects/node-pnpm
+
+  coverage-workflow:
+    name: coverage.yml (node-pnpm)
+    uses: ./.github/workflows/coverage.yml
+    with:
+      config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
+      working-directory: tests/fixtures/projects/node-pnpm
+
   ci-workflow-outputs:
     name: ci.yml outputs
     needs: ci-workflow

@@ -36,7 +36,7 @@ Las políticas obligatorias prevalecen sobre todo lo anterior: ningún repositor
 
 - **Activar una capacidad no ejecuta nada por sí solo.** El repositorio necesita además el workflow hijo que la llama: están en las [plantillas de cada perfil](consumer-templates/README.md). `standard` y `advanced` activan `cd`, pero el destino del despliegue lo define cada repositorio en `deployment`.
 - **`infrastructure` no incluye CI.** Si el repositorio llama a `ci.yml`, solo corre `resolve`, que deja un aviso. Para usarlo, añade `workflows: { ci: true }`.
-- **Capacidades pendientes.** Si el perfil incluye una capacidad que esta versión del framework aún no ofrece, el resolver avisa y continúa. Hoy están disponibles `ci`, `security`, `iac-scan`, que se ejecuta dentro de `security`, y `variables-scan`.
+- **Capacidades pendientes.** Si el perfil incluye una capacidad que esta versión del framework aún no ofrece, el resolver avisa y continúa. Hoy están disponibles `ci`, `security`, `iac-scan`, que se ejecuta dentro de `security`, `code-quality` y `variables-scan`.
 
 ## Versionado
 
