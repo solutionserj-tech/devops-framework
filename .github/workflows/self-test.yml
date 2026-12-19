@@ -592,6 +592,100 @@ jobs:
       config-file: tests/fixtures/projects/node-pnpm/.devops/config.yml
       working-directory: tests/fixtures/projects/node-pnpm
 
+  # sonarqube-scan (SDF-56, ADR 0017) contra SonarQube Community Build en un contenedor: en un PR
+  # no analiza; en la rama principal analiza, envía la cobertura y espera el quality gate.
+  sonarqube-scan:
+    name: sonarqube-scan (Community)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      sonarqube:
+        image: sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+        ports:
+          - 9000:9000
+    env:
+      FIXTURE: tests/fixtures/projects/node-pnpm
+      SONAR: http://localhost:9000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Esperar a SonarQube y crear un token
+        id: server
+        shell: bash
+        run: |
+          set -euo pipefail
+          up() { curl -fs "$SONAR/api/system/status" | jq -e '.status == "UP"' >/dev/null; }
+          for _ in $(seq 60); do up && break; sleep 5; done
+          up
+          # La contraseña inicial de la imagen (admin) se cambia por una aleatoria.
+          initial="admin"
+          password="Sdf-$(openssl rand -hex 12)"
+          echo "::add-mask::$password"
+          curl -fs -u "admin:$initial" -X POST "$SONAR/api/users/change_password" \
+            --data-urlencode login=admin --data-urlencode "previousPassword=$initial" --data-urlencode "password=$password"
+          token="$(curl -fs -u "admin:$password" -X POST "$SONAR/api/user_tokens/generate" \
+            --data-urlencode name=self-test --data-urlencode type=GLOBAL_ANALYSIS_TOKEN | jq -r .token)"
+          echo "::add-mask::$token"
+          { echo "password=$password"; echo "token=$token"; } >> "$GITHUB_OUTPUT"
+
+      - id: config
+        uses: ./.github/actions/validate-config
+        with:
+          config-file: ${{ env.FIXTURE }}/.devops/sonarqube.yml
+          working-directory: ${{ env.FIXTURE }}
+      - id: project
+        uses: ./.github/actions/setup-project
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: ${{ env.FIXTURE }}
+      - run: ${{ steps.project.outputs.run }} coverage
+        working-directory: ${{ env.FIXTURE }}
+
+      - name: Pull request (Community no lo analiza)
+        id: pr
+        uses: ./.github/actions/sonarqube-scan
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: ${{ env.FIXTURE }}
+          token: ${{ steps.server.outputs.token }}
+          host-url: ${{ env.SONAR }}
+          event-name: pull_request
+          ref: refs/pull/1/merge
+          default-branch: main
+
+      - name: Rama principal
+        id: main
+        uses: ./.github/actions/sonarqube-scan
+        with:
+          config: ${{ steps.config.outputs.config }}
+          working-directory: ${{ env.FIXTURE }}
+          token: ${{ steps.server.outputs.token }}
+          host-url: ${{ env.SONAR }}
+          event-name: push
+          ref: refs/heads/main
+          default-branch: main
+
+      - name: Comprobar el análisis
+        shell: bash
+        env:
+          PASSWORD: ${{ steps.server.outputs.password }}
+          PR_SKIP: ${{ steps.pr.outputs.skip }}
+          MAIN_SKIP: ${{ steps.main.outputs.skip }}
+          KEY: ${{ steps.main.outputs.project-key }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_SKIP" == *"Community Build solo analiza la rama principal"* ]]
+          test -z "$MAIN_SKIP"
+          test "$KEY" = "${GITHUB_REPOSITORY/\//_}"
+          api() { curl -fs -u "admin:$PASSWORD" "$SONAR/api/$1"; }
+          api "measures/component?component=$KEY&metricKeys=coverage" | jq -e '.component.measures[0].value | tonumber > 0' >/dev/null
+          api "qualitygates/project_status?projectKey=$KEY" | jq -e '.projectStatus.status == "OK"' >/dev/null
+
   ci-workflow-outputs:
     name: ci.yml outputs
     needs: ci-workflow

@@ -46,7 +46,7 @@ var require_identity = __commonJS({
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
     var isScalar2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
-    var isSeq = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
+    var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
@@ -83,7 +83,7 @@ var require_identity = __commonJS({
     exports2.isNode = isNode;
     exports2.isPair = isPair2;
     exports2.isScalar = isScalar2;
-    exports2.isSeq = isSeq;
+    exports2.isSeq = isSeq2;
   }
 });
 
@@ -7430,7 +7430,19 @@ var key = (name) => name.toUpperCase();
 function findReferences(workspace) {
   const dir = import_node_path2.default.join(workspace, WORKFLOWS);
   if (!(0, import_node_fs2.existsSync)(dir)) return [];
-  return (0, import_node_fs2.readdirSync)(dir).filter((file) => /\.ya?ml$/.test(file)).sort().flatMap((file) => referencesIn((0, import_node_fs2.readFileSync)(import_node_path2.default.join(dir, file), "utf8"), `${WORKFLOWS.split(import_node_path2.default.sep).join("/")}/${file}`));
+  const files = (0, import_node_fs2.readdirSync)(dir).filter((file) => /\.ya?ml$/.test(file)).sort().map((file) => ({ file, text: (0, import_node_fs2.readFileSync)(import_node_path2.default.join(dir, file), "utf8") }));
+  const called = new Set(files.flatMap(({ text }) => localCalls(text)));
+  return files.filter(({ file, text }) => called.has(file) || !onlyCallable(text)).flatMap(({ file, text }) => referencesIn(text, `${WORKFLOWS.split(import_node_path2.default.sep).join("/")}/${file}`));
+}
+function localCalls(text) {
+  return [...text.matchAll(/^\s*(?:-\s*)?uses:\s*["']?\.\/\.github\/workflows\/([^\s"'@]+)/gm)].map((m) => m[1]);
+}
+function onlyCallable(text) {
+  const doc = (0, import_yaml.parseDocument)(text);
+  if (doc.errors.length > 0 || !(0, import_yaml.isMap)(doc.contents)) return false;
+  const on = doc.contents.get("on", true);
+  const triggers = (0, import_yaml.isMap)(on) ? on.items.map((item) => (0, import_yaml.isScalar)(item.key) ? item.key.value : void 0) : (0, import_yaml.isSeq)(on) ? on.items.map((item) => (0, import_yaml.isScalar)(item) ? item.value : void 0) : [(0, import_yaml.isScalar)(on) ? on.value : void 0];
+  return triggers.length > 0 && triggers.every((trigger) => trigger === "workflow_call");
 }
 function referencesIn(text, file) {
   const lines = new import_yaml.LineCounter();

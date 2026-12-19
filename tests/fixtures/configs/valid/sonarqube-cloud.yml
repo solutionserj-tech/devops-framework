@@ -1,0 +1,10 @@
+# SonarQube Cloud (SDF-56, ADR 0017): la organización es obligatoria; la clave, opcional.
+version: "1.0"
+project:
+  name: orders-api
+  type: backend
+sonarqube:
+  enabled: true
+  edition: cloud
+  organization: solutionserj-tech
+  project-key: solutionserj-tech_orders-api

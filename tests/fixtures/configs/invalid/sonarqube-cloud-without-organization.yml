@@ -1,0 +1,6 @@
+# expect: instancePath="/sonarqube" keyword=required missingProperty=organization
+version: "1.0"
+project: { name: node-api, type: backend }
+sonarqube:
+  enabled: true
+  edition: cloud

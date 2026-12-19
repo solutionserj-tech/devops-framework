@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, namesToCheck, type CheckInput, type Declared } from "../../../scripts/src/variables/check";
-import { referencesIn, type Reference } from "../../../scripts/src/variables/references";
+import { findReferences, referencesIn, type Reference } from "../../../scripts/src/variables/references";
 import { expectFail, expectOk, MINIMAL, repoRoot, run } from "../resolver/helpers";
 
 const WORKFLOW = `name: deploy
@@ -150,6 +150,29 @@ describe("schema", () => {
 
   it.each(["api_url", "GITHUB_SHA", "A-B", "1ABC"])("rechaza el nombre %s", (name) => {
     expectFail(run(`${MINIMAL}variables:\n  vars: ["${name}"]\n`));
+  });
+});
+
+describe("workflows reutilizables", () => {
+  const workspace = mkdtempSync(path.join(tmpdir(), "variables-reusable-"));
+  const dir = path.join(workspace, ".github", "workflows");
+  mkdirSync(dir, { recursive: true });
+  const job = (expression: string) => `jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \${{ ${expression} }}\n`;
+  writeFileSync(path.join(dir, "shared.yml"), `on:\n  workflow_call:\n    secrets:\n      SHARED_TOKEN:\n${job("secrets.SHARED_TOKEN")}`);
+  writeFileSync(path.join(dir, "local.yml"), `on: workflow_call\n${job("vars.LOCAL_URL")}`);
+  writeFileSync(path.join(dir, "both.yml"), `on: [workflow_call, workflow_dispatch]\n${job("vars.BOTH_URL")}`);
+  writeFileSync(
+    path.join(dir, "ci.yml"),
+    "on: push\njobs:\n  local:\n    uses: ./.github/workflows/local.yml\n  remote:\n    uses: org/repo/.github/workflows/shared.yml@v1\n",
+  );
+  const names = findReferences(workspace).map((ref) => ref.name);
+
+  it("ignora los que solo llaman otros repositorios: sus vars y secrets son de quien llama", () => {
+    expect(names).not.toContain("SHARED_TOKEN");
+  });
+
+  it("cuenta los que llama el propio repositorio y los que tienen otro disparador", () => {
+    expect(names.sort()).toEqual(["BOTH_URL", "LOCAL_URL"]);
   });
 });
 

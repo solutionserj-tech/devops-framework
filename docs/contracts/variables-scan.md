@@ -17,6 +17,8 @@ Solo se ejecuta si `workflows.variables-scan` está activo en `.devops/config.ym
 
 Revisa lo que declara `variables` en `.devops/config.yml` y las referencias `vars.X` y `secrets.X` de `.github/workflows/`, en las expresiones `${{ }}` y en las condiciones `if`.
 
+No cuenta los workflows que solo se disparan con `workflow_call` y que ningún workflow del repositorio llama con `./.github/workflows/…`: son para otros repositorios, y sus `vars` y `secrets` son de quien los llama.
+
 | Control | Resultado |
 |---|---|
 | **Convención.** Los nombres van en MAYÚSCULAS, con dígitos y guiones bajos, sin el prefijo `GITHUB_`. | Error |
