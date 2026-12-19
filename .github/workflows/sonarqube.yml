@@ -1,0 +1,172 @@
+# SonarQube reutilizable (§3.5 · SDF-56). Contrato: docs/contracts/sonarqube.md.
+#
+# resolve → sonarqube → sast (solo con sarif)
+#
+# Analiza cada unidad con SonarQube Cloud o SonarQube Server y aplica su quality gate (ADR 0017).
+# Ejecuta antes el control coverage para enviar la cobertura: el quality gate la necesita.
+# Con sarif, deja también las vulnerabilidades de todas las unidades en el artifact sarif-sast,
+# que lee security-gate.yml (SAST, ADR 0018).
+name: sonarqube
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Ruta de la configuración, relativa a la raíz del repositorio.
+        type: string
+        required: false
+        default: .devops/config.yml
+      working-directory:
+        description: Raíz del proyecto dentro del repositorio.
+        type: string
+        required: false
+        default: "."
+      runtime:
+        description: Sobrescribe runtime.language. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      runtime-version:
+        description: Sobrescribe runtime.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager:
+        description: Sobrescribe packageManager.name. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      package-manager-version:
+        description: Sobrescribe packageManager.version. Vacío = no informado.
+        type: string
+        required: false
+        default: ""
+      runs-on:
+        description: >-
+          Runner del análisis: una etiqueta o una lista JSON (p. ej. ["self-hosted", "sonar"]). Usa un
+          runner propio si el servidor de SonarQube no es accesible desde internet.
+        type: string
+        required: false
+        default: ubuntu-latest
+      sarif:
+        description: Deja las vulnerabilidades en el artifact sarif-sast, para security-gate.yml (SAST). Lo usa sast.yml.
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      SONAR_TOKEN:
+        description: Token de análisis de SonarQube. Se pasa explícitamente, también desde otra organización.
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-sonarqube-${{ github.workflow }}-${{ github.ref }}-${{ inputs.config-file }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.config.outputs.config }}
+      matrix: ${{ steps.config.outputs.matrix }}
+    steps:
+      - id: config
+        uses: solutionserj-tech/devops-framework/.github/actions/validate-config@main
+        with:
+          config-file: ${{ inputs.config-file }}
+          working-directory: ${{ inputs.working-directory }}
+          runtime: ${{ inputs.runtime }}
+          runtime-version: ${{ inputs.runtime-version }}
+          package-manager: ${{ inputs.package-manager }}
+          package-manager-version: ${{ inputs.package-manager-version }}
+
+      - name: SonarQube desactivado
+        if: fromJSON(steps.config.outputs.config).sonarqube.enabled != true
+        shell: bash
+        run: |
+          message="La configuración tiene sonarqube.enabled desactivado: no se analiza."
+          echo "::notice title=SonarQube desactivado::$message"
+          echo "⏭️ $message" >> "$GITHUB_STEP_SUMMARY"
+
+  sonarqube:
+    name: sonarqube (${{ matrix.unit.name }})
+    needs: resolve
+    if: fromJSON(needs.resolve.outputs.config).sonarqube.enabled == true
+    runs-on: ${{ startsWith(inputs.runs-on, '[') && fromJSON(inputs.runs-on) || inputs.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Historial completo: SonarQube lo usa para el código nuevo y la autoría de cada línea.
+          fetch-depth: 0
+          persist-credentials: false
+      - id: project
+        uses: solutionserj-tech/devops-framework/.github/actions/setup-project@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+      - name: Coverage para SonarQube
+        if: fromJSON(needs.resolve.outputs.config).ci.tests.coverage.enabled
+        run: ${{ steps.project.outputs.run }} coverage
+        working-directory: ${{ matrix.unit.path }}
+      - uses: solutionserj-tech/devops-framework/.github/actions/sonarqube-scan@main
+        with:
+          config: ${{ needs.resolve.outputs.config }}
+          working-directory: ${{ matrix.unit.path }}
+          unit-name: ${{ matrix.unit.name }}
+          token: ${{ secrets.SONAR_TOKEN }}
+          host-url: ${{ vars.SONAR_HOST_URL }}
+          sarif: ${{ inputs.sarif && format('{0}/sast/sast.sarif', runner.temp) || '' }}
+      # El índice y no el nombre: el de una unidad de un monorepo puede tener '/'.
+      - if: inputs.sarif && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sast-unit-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/sast/sast.sarif
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Un único SARIF para el gate. Si falta el de alguna unidad no se publica, y el gate lo indica.
+  sast:
+    name: sast
+    needs: [resolve, sonarqube]
+    if: ${{ !cancelled() && inputs.sarif && needs.resolve.result == 'success' && fromJSON(needs.resolve.outputs.config).sonarqube.enabled == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sast-unit-*
+          path: ${{ runner.temp }}/units
+
+      - name: Unir los SARIF de las unidades
+        shell: bash
+        env:
+          UNITS: ${{ runner.temp }}/units
+          MATRIX: ${{ needs.resolve.outputs.matrix }}
+          OUTPUT: ${{ runner.temp }}/sarif/sast.sarif
+        run: |
+          set -euo pipefail
+          expected="$(jq length <<< "$MATRIX")"
+          mapfile -t files < <(find "$UNITS" -name sast.sarif 2>/dev/null | sort)
+          if [ "${#files[@]}" -ne "$expected" ]; then
+            echo "::error title=SAST::Solo ${#files[@]} de $expected unidades tienen resultado de SAST. Revisa el job sonarqube de las demás."
+            exit 1
+          fi
+          mkdir -p "$(dirname "$OUTPUT")"
+          jq -s '{"$schema": .[0]["$schema"], version: "2.1.0", runs: [.[].runs[]]}' "${files[@]}" > "$OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-sast
+          path: ${{ runner.temp }}/sarif/sast.sarif
+          if-no-files-found: error
+          retention-days: 30

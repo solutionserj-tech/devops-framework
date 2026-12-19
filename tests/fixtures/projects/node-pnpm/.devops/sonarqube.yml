@@ -1,0 +1,15 @@
+# SonarQube Community Build (SDF-56, ADR 0017): el self-test lo analiza contra un servidor en un contenedor.
+version: "1.0"
+project:
+  name: node-pnpm
+  type: backend
+runtime:
+  language: node
+packageManager:
+  name: pnpm
+ci:
+  tests:
+    integration: { enabled: false, required: false }
+sonarqube:
+  enabled: true
+  edition: community

@@ -6,6 +6,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ### Added
 
+- `sonarqube.yml`: analiza el código con SonarQube Cloud o SonarQube Server y aplica su quality gate. Se configura en la nueva sección `sonarqube` de `.devops/config.yml`. Community Build solo analiza la rama principal (SDF-56, ADR 0017).
+- Composite Action `sonarqube-scan` (SDF-56). Con `sarif`, deja además las vulnerabilidades del análisis en un SARIF (SDF-49).
+- `sast.yml`: análisis estático de seguridad con SonarQube. Es el mismo análisis de `sonarqube.yml`, y sus vulnerabilidades pasan a `security-gate.yml`, que bloquea las `critical` y `high` (SDF-49, ADR 0018).
 - `code-quality.yml`: coordina los controles de calidad. Delega en `lint.yml` y `coverage.yml`, que ejecutan los mismos jobs que CI con las mismas acciones. Si `workflows.ci` está activo, no los repite (SDF-56, ADR 0010). Las plantillas de `standard` y `advanced` ya lo incluyen.
 - `variables-scan.yml`: comprueba la convención de nombres, la presencia y las referencias de las variables y secretos que usa el repositorio, sin leer sus valores. Hay una plantilla opcional en `docs/consumer-templates/extras/` (SDF-57, ADR 0016).
 - `environment-validation.yml`: comprueba que existen las variables y secretos que necesita un entorno de GitHub, sin registrar un despliegue (SDF-57).
@@ -19,6 +22,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - `iac-scan.yml`: revisa Terraform, OpenTofu, manifiestos de Kubernetes y Dockerfiles con Trivy (SDF-52).
 - `security-gate.yml`: aplica la política de severidades a los hallazgos. Bloquea con `critical` o `high`, y también si falta el resultado de un control obligatorio (SDF-53, ADR 0015).
 - Composite Action `execute-scan` y adapters de Gitleaks y Trivy: cada escáner deja un SARIF normalizado (SDF-54, ADR 0014).
+
+### Changed
+
+- Python: el control `coverage` genera además `coverage/coverage.xml`, el formato que lee SonarQube (SDF-56).
+- `variables-scan.yml` y `environment-validation.yml` no cuentan las referencias de los workflows reutilizables que solo llaman otros repositorios: sus variables y secretos son de quien los llama (SDF-57).
 
 ## [0.4.0] - 2026-12-17
 

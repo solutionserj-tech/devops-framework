@@ -22,7 +22,7 @@ describe.each([
     ["test:unit", "-m pytest tests/unit"],
     ["test:integration", "-m pytest tests/integration"],
     ["test:e2e", "-m pytest tests/e2e"],
-    ["coverage", "-m pytest tests/unit --cov --cov-report=term --cov-report=json:coverage/coverage.json"],
+    ["coverage", "-m pytest tests/unit --cov --cov-report=term --cov-report=json:coverage/coverage.json --cov-report=xml:coverage/coverage.xml"],
   ])("%s", (name, expected) => {
     expect(control(manager, name)).toEqual({ status: 0, command: `${python} ${expected}` });
   });

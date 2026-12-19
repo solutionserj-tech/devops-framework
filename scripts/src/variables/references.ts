@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { isMap, isPair, isScalar, LineCounter, parseDocument, visit, type Node, type Scalar } from "yaml";
+import { isMap, isPair, isScalar, isSeq, LineCounter, parseDocument, visit, type Node, type Scalar } from "yaml";
 
 export type Kind = "vars" | "secrets";
 
@@ -27,14 +27,41 @@ const REFERENCE = /(?<![\w.-])(vars|secrets)\s*(?:\.\s*([A-Za-z_][\w-]*)|\[\s*'(
 /** Nombre normalizado, como lo guarda GitHub. */
 export const key = (name: string) => name.toUpperCase();
 
-/** Todas las referencias de .github/workflows/*.y(a)ml, relativas a `workspace`. */
+/**
+ * Todas las referencias de .github/workflows/*.y(a)ml, relativas a `workspace`.
+ * Un workflow que solo se dispara con `workflow_call` y que ningún workflow del repositorio
+ * llama con `./.github/workflows/…` es para otros repositorios: sus `vars` y `secrets` son
+ * de quien lo llama, no de este repositorio.
+ */
 export function findReferences(workspace: string): Reference[] {
   const dir = path.join(workspace, WORKFLOWS);
   if (!existsSync(dir)) return [];
-  return readdirSync(dir)
+  const files = readdirSync(dir)
     .filter((file) => /\.ya?ml$/.test(file))
     .sort()
-    .flatMap((file) => referencesIn(readFileSync(path.join(dir, file), "utf8"), `${WORKFLOWS.split(path.sep).join("/")}/${file}`));
+    .map((file) => ({ file, text: readFileSync(path.join(dir, file), "utf8") }));
+  const called = new Set(files.flatMap(({ text }) => localCalls(text)));
+  return files
+    .filter(({ file, text }) => called.has(file) || !onlyCallable(text))
+    .flatMap(({ file, text }) => referencesIn(text, `${WORKFLOWS.split(path.sep).join("/")}/${file}`));
+}
+
+/** Workflows del mismo repositorio que llama: `uses: ./.github/workflows/<archivo>`. */
+function localCalls(text: string): string[] {
+  return [...text.matchAll(/^\s*(?:-\s*)?uses:\s*["']?\.\/\.github\/workflows\/([^\s"'@]+)/gm)].map((m) => m[1]!);
+}
+
+/** Si el único disparador es `workflow_call`. Un YAML que no se puede leer cuenta como no. */
+function onlyCallable(text: string): boolean {
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0 || !isMap(doc.contents)) return false;
+  const on = doc.contents.get("on", true);
+  const triggers = isMap(on)
+    ? on.items.map((item) => (isScalar(item.key) ? item.key.value : undefined))
+    : isSeq(on)
+      ? on.items.map((item) => (isScalar(item) ? item.value : undefined))
+      : [isScalar(on) ? on.value : undefined];
+  return triggers.length > 0 && triggers.every((trigger) => trigger === "workflow_call");
 }
 
 /** Referencias de un workflow. Un YAML que no se puede leer no aporta ninguna: lo señala GitHub. */
